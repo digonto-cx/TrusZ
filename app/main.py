@@ -59,7 +59,6 @@ def recalculate_entity_trust(entity_id: int):
     }).eq("id", entity_id).execute()
 
 
-# -------------------- 1. LANDING PAGE (/) --------------------
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     recent_reports = (
@@ -80,8 +79,7 @@ async def home(request: Request):
         .execute()
     ).data or []
 
-    total_entities = supabase_admin.table("entities").select("id", count="exact").execute().count or 0
-    total_reports = supabase_admin.table("reports").select("id", count="exact").execute().count or 0
+    featured_entity = trusted_entities[0] if trusted_entities else None
 
     return templates.TemplateResponse(
         "index.html",
@@ -90,10 +88,10 @@ async def home(request: Request):
             active_nav="home",
             recent_reports=recent_reports,
             trusted_entities=trusted_entities,
-            stats={"entities": total_entities, "reports": total_reports},
+            featured_entity=featured_entity,
         ),
     )
-
+    
 
 # -------------------- 2. SEARCH PAGE (/search) --------------------
 @app.get("/search", response_class=HTMLResponse)
