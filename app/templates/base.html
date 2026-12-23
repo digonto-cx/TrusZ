@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}TrustVerify — Community Online Trust & Scam Checker{% endblock %}</title>
+  <title>{% block title %}TrustVerify — Know Who to Trust Online{% endblock %}</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -12,55 +12,70 @@
           colors: {
             royal: { DEFAULT: '#2563EB', dark: '#1D4ED8', light: '#EFF6FF' },
             navy: { DEFAULT: '#0F172A', soft: '#1E293B' },
-            tealtrust: { DEFAULT: '#0D9488', light: '#F0FDFA' }
+            tealtrust: { DEFAULT: '#10B981', light: '#ECFDF5' }
+          },
+          boxShadow: {
+            card: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            pill: '0 8px 18px -4px rgba(37, 99, 235, 0.35)'
           }
         }
       }
     }
   </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    body { background-color: #F4F7FB; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .nav-active-pill {
+      background: linear-gradient(90deg, #2563EB 0%, #3B82F6 100%);
+      color: #ffffff !important;
+      box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.35);
+    }
+    .hero-surface {
+      background: radial-gradient(circle at 85% 45%, #DCEBFF 0%, #EEF5FF 42%, #F8FAFF 100%);
+    }
+    .community-surface {
+      background: linear-gradient(135deg, #EFF6FF 0%, #E0EEFF 100%);
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-navy min-h-screen flex flex-col md:flex-row antialiased">
+<body class="text-navy min-h-screen flex flex-col md:flex-row antialiased">
 
-  <!-- Desktop Sidebar -->
-  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
-    <div class="h-16 flex items-center gap-2.5 px-6 border-b border-slate-100">
-      <!-- Custom SVG Shield Logo -->
-      <svg class="w-8 h-8 text-royal shrink-0" viewBox="0 0 36 36" fill="none">
-        <path d="M18 3L5 8.5V17.5C5 25.6 10.55 32.95 18 35C25.45 32.95 31 25.6 31 17.5V8.5L18 3Z" fill="#2563EB"/>
-        <path d="M13 18.2L16.5 21.7L23.5 14.5" stroke="#14B8A6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <div>
-        <span class="font-bold text-lg tracking-tight text-navy">Trust<span class="text-royal">Verify</span></span>
-        <p class="text-[10px] text-slate-400 uppercase tracking-wider">Community Trust DB</p>
-      </div>
-    </div>
+  <!-- Desktop Sidebar (Mockup Style) -->
+  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
+    <!-- Logo -->
+    <a href="/" class="h-16 flex items-center gap-2.5 px-6 border-b border-slate-100">
+      <img src="https://i.ibb.co.com/MkcvCNxw/file-00000000295c8210addac54f6a7e9e3d.png"
+           alt="TrustVerify Logo"
+           class="w-9 h-9 object-contain rounded-lg" />
+      <span class="font-extrabold text-xl tracking-tight text-navy">Trust<span class="text-royal">Verify</span></span>
+    </a>
 
-    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1 text-sm font-medium">
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto px-3.5 py-4 space-y-1 text-[13.5px] font-medium">
       {% set nav_items = [
         ('home', '/', 'fa-house', 'Home'),
         ('search', '/search', 'fa-magnifying-glass', 'Trust Checker'),
-        ('websites', '/search?category=domain', 'fa-globe', 'Websites'),
-        ('telegram', '/search?category=telegram', 'fa-paper-plane', 'Telegram'),
-        ('payments', '/search?category=bkash', 'fa-wallet', 'Payment Numbers'),
-        ('community', '/community', 'fa-users', 'Community'),
-        ('reports', '/reports', 'fa-triangle-exclamation', 'Scam Reports'),
-        ('trusted', '/trusted', 'fa-shield-check', 'Trusted Listings'),
+        ('websites', '/search?category=domain', 'fa-globe', 'Website & Domain'),
+        ('payments', '/search?category=bkash', 'fa-wallet', 'Payment Number'),
+        ('telegram', '/search?category=telegram', 'fa-paper-plane', 'Telegram Channels'),
+        ('community', '/community', 'fa-comments', 'Community Reviews'),
+        ('reports', '/reports', 'fa-flag', 'Scam Reports'),
+        ('trusted', '/trusted', 'fa-trophy', 'Best Trusted Sites'),
         ('coming_soon', '/coming-soon', 'fa-hourglass-half', 'Coming Soon'),
         ('about', '/about', 'fa-circle-info', 'About'),
       ] %}
       {% for key, href, icon, label in nav_items %}
       <a href="{{ href }}"
-         class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ 'bg-royal-light text-royal font-semibold' if active_nav == key else 'text-slate-600 hover:bg-slate-100 hover:text-navy' }}">
-        <i class="fa-solid {{ icon }} w-4 text-center"></i>
+         class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all {{ 'nav-active-pill font-semibold' if active_nav == key else 'text-slate-600 hover:bg-slate-100/80 hover:text-navy' }}">
+        <i class="fa-solid {{ icon }} w-4 text-center {{ 'text-white' if active_nav == key else 'text-slate-500' }}"></i>
         <span>{{ label }}</span>
       </a>
       {% endfor %}
 
       {% if user and user.is_admin %}
-      <div class="pt-3 mt-3 border-t border-slate-100">
+      <div class="pt-2 mt-2 border-t border-slate-100">
         <a href="/admin"
-           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ 'bg-navy text-white' if active_nav == 'admin' else 'text-royal bg-royal-light/50 hover:bg-royal-light' }}">
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition {{ 'nav-active-pill font-semibold' if active_nav == 'admin' else 'text-royal bg-royal-light hover:bg-blue-100/70' }}">
           <i class="fa-solid fa-sliders w-4 text-center"></i>
           <span>Admin Panel</span>
         </a>
@@ -68,54 +83,68 @@
       {% endif %}
     </nav>
 
-    <div class="p-4 border-t border-slate-100 text-xs">
-      {% if user %}
-      <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-        <div class="truncate pr-2">
-          <p class="font-semibold text-navy truncate">{{ user.email }}</p>
-          <p class="text-tealtrust text-[11px]">{{ 'Administrator' if user.is_admin else 'Community Member' }}</p>
+    <!-- Bottom Sidebar Stay Safe Card -->
+    <div class="p-3.5">
+      <div class="bg-gradient-to-b from-slate-50 to-blue-50/70 border border-blue-100 rounded-2xl p-4 text-center">
+        <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-shield-check"></i>
         </div>
-        <a href="/logout" class="text-slate-400 hover:text-red-500" title="Logout">
-          <i class="fa-solid fa-right-from-bracket"></i>
-        </a>
+        <p class="font-bold text-xs text-navy">Stay Safe Online</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Verify. Review. Trust.</p>
       </div>
-      {% else %}
-      <a href="/login" class="block w-full text-center py-2.5 rounded-xl bg-royal text-white font-semibold hover:bg-royal-dark transition">
-        Login / Join Free
-      </a>
-      {% endif %}
     </div>
   </aside>
 
   <!-- Main Content Wrapper -->
   <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-20 md:pb-0">
-    <!-- Mobile Top Header -->
-    <header class="md:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 h-14 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-2">
-        <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
-          <path d="M18 3L5 8.5V17.5C5 25.6 10.55 32.95 18 35C25.45 32.95 31 25.6 31 17.5V8.5L18 3Z" fill="#2563EB"/>
-          <path d="M13 18.2L16.5 21.7L23.5 14.5" stroke="#14B8A6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span class="font-bold text-navy">Trust<span class="text-royal">Verify</span></span>
+
+    <!-- Top Header Bar (Global Search Ctrl+K + Bell + User) -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200/70 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Mobile Logo -->
+      <a href="/" class="md:hidden flex items-center gap-2 shrink-0">
+        <img src="https://i.ibb.co.com/MkcvCNxw/file-00000000295c8210addac54f6a7e9e3d.png" alt="Logo" class="w-8 h-8 object-contain" />
+        <span class="font-bold text-navy text-base">Trust<span class="text-royal">Verify</span></span>
       </a>
-      <div class="flex items-center gap-3">
-        {% if user and user.is_admin %}
-        <a href="/admin" class="text-xs px-2.5 py-1 rounded-lg bg-navy text-white font-medium">Admin</a>
-        {% endif %}
+
+      <!-- Global Quick Search with Ctrl+K -->
+      <form action="/search" method="GET" class="hidden sm:flex items-center flex-1 max-w-md bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-royal focus-within:bg-white transition">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
+        <input id="globalSearchInput" type="text" name="q" placeholder="Search website, number or account..."
+               class="w-full bg-transparent text-sm text-navy placeholder-slate-400 focus:outline-none" />
+        <kbd class="ml-2 px-2 py-0.5 text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 rounded-md shadow-2xs shrink-0">Ctrl + K</kbd>
+      </form>
+
+      <!-- Right Controls: Notification + User -->
+      <div class="flex items-center gap-3 ml-auto">
+        <a href="/reports" class="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-center text-slate-600 transition" title="Latest Scam Alerts">
+          <i class="fa-regular fa-bell text-base"></i>
+          <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
+        </a>
+
         {% if user %}
-        <a href="/logout" class="text-xs text-slate-500 hover:text-red-500"><i class="fa-solid fa-right-from-bracket"></i></a>
+        <div class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-slate-50 border border-slate-200/80">
+          <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase">
+            {{ user.email[0] }}
+          </div>
+          <span class="text-xs font-semibold text-navy hidden sm:inline max-w-[110px] truncate">{{ user.email.split('@')[0] }}</span>
+          <a href="/logout" class="text-slate-400 hover:text-red-500 text-xs ml-1" title="Logout">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </a>
+        </div>
         {% else %}
-        <a href="/login" class="text-xs px-3 py-1.5 rounded-lg bg-royal text-white font-medium">Login</a>
+        <a href="/login" class="px-4 py-2 rounded-xl bg-royal hover:bg-royal-dark text-white text-xs font-semibold transition shadow-sm">
+          Login / Join
+        </a>
         {% endif %}
       </div>
     </header>
 
-    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
       {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-t border-slate-200 bg-white py-5 px-6 text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-2">
-      <p>&copy; 2025 TrustVerify — ১০০% বিনামূল্যে কমিউনিটি-চালিত Online Trust Database। কোনো Paid Verification নেই।</p>
+    <footer class="border-t border-slate-200/80 bg-white py-4 px-6 text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-center gap-2">
+      <p>&copy; 2025 TrustVerify — ১০০% বিনামূল্যে কমিউনিটি-ভিত্তিক Online Trust & Scam Database।</p>
       <div class="flex gap-4">
         <a href="/about" class="hover:text-royal">About</a>
         <a href="/coming-soon" class="hover:text-royal">Coming Soon</a>
@@ -133,13 +162,13 @@
       <i class="fa-solid fa-magnifying-glass text-base mb-0.5"></i><span>Verify</span>
     </a>
     <a href="/reports" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'reports' else 'text-slate-500' }}">
-      <i class="fa-solid fa-triangle-exclamation text-base mb-0.5"></i><span>Reports</span>
+      <i class="fa-solid fa-flag text-base mb-0.5"></i><span>Reports</span>
     </a>
     <a href="/trusted" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'trusted' else 'text-slate-500' }}">
-      <i class="fa-solid fa-shield-check text-base mb-0.5"></i><span>Trusted</span>
+      <i class="fa-solid fa-trophy text-base mb-0.5"></i><span>Trusted</span>
     </a>
     <a href="/community" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'community' else 'text-slate-500' }}">
-      <i class="fa-solid fa-users text-base mb-0.5"></i><span>Community</span>
+      <i class="fa-solid fa-comments text-base mb-0.5"></i><span>Reviews</span>
     </a>
   </nav>
 
