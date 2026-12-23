@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 mt-6">
+  <h1 class="text-2xl font-bold text-navy mb-1">{{ 'Login to TrustVerify' if mode == 'login' else 'Create Free Account' }}</h1>
+  <p class="text-xs text-slate-500 mb-5">কমিউনিটি ভোটিং ও স্ক্যাম রিপোর্ট করতে লগইন করুন।</p>
+  {% if error %}<div class="mb-4 p-3 rounded-xl bg-red-50 text-red-600 text-xs">{{ error }}</div>{% endif %}
+  <form action="{{ '/auth/login' if mode == 'login' else '/auth/register' }}" method="POST" class="space-y-4">
+    <input type="email" name="email" required placeholder="Email Address" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+    <input type="password" name="password" required placeholder="Password" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
+    <button type="submit" class="w-full bg-royal hover:bg-royal-dark text-white font-semibold py-3 rounded-xl text-sm">
+      {{ 'Login' if mode == 'login' else 'Register' }}
+    </button>
+  </form>
+  <p class="text-xs text-center text-slate-500 mt-4">
+    {% if mode == 'login' %}অ্যাকাউন্ট নেই? <a href="/register" class="text-royal font-semibold">Register</a>
+    {% else %}অ্যাকাউন্ট আছে? <a href="/login" class="text-royal font-semibold">Login</a>{% endif %}
+  </p>
+</div>
+{% endblock %}
