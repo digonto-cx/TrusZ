@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}ট্রাস্ট চেকার — TrustVerify{% endblock %}
+{% block content %}
+
+<!-- Search Header Card -->
+<section class="hero-surface rounded-3xl border border-blue-100/80 shadow-card p-6 sm:p-8 mb-6">
+  <div class="max-w-3xl">
+    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-blue-100 text-royal text-xs font-semibold mb-3">
+      <i class="fa-solid fa-magnifying-glass"></i> অনলাইন ট্রাস্ট ও স্ক্যাম যাচাই
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-navy mb-2">
+      ডোমেইন, লিংক, টেলিগ্রাম বা পেমেন্ট নম্বর খুঁজুন
+    </h1>
+    <p class="text-xs sm:text-sm text-slate-600 mb-5">
+      নিচের ৬টি ক্যাটাগরি থেকে যেকোনো একটি নির্বাচন করে Keyword দিয়ে ডেটাবেজে যাচাই করুন।
+    </p>
+
+    <!-- Search Form -->
+    <form action="/search" method="GET" class="bg-white rounded-2xl p-2 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-12 gap-2">
+      <div class="sm:col-span-4">
+        <select name="category" id="searchCategorySelect"
+                class="w-full h-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-navy focus:outline-none focus:ring-2 focus:ring-royal">
+          <option value="">সব ক্যাটাগরি (৬টি)</option>
+          {% set cat_bn = {
+            'domain': 'Website Domain',
+            'url': 'Website Link / URL',
+            'telegram': 'Telegram Channel',
+            'bkash': 'bKash Number',
+            'nagad': 'Nagad Number',
+            'rocket': 'Rocket Number'
+          } %}
+          {% for key, label in cat_bn.items() %}
+          <option value="{{ key }}" {{ 'selected' if selected_category == key else '' }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="sm:col-span-6 flex items-center bg-slate-50 border border-slate-200 rounded-xl px-3.5">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
+        <input type="text" name="q" value="{{ q }}"
+               placeholder="যেমন: example.com, @channel বা 017xxxxxxxx..."
+               class="w-full bg-transparent py-2.5 text-sm text-navy placeholder-slate-400 focus:outline-none" />
+      </div>
+
+      <div class="sm:col-span-2">
+        <button type="submit"
+                class="w-full h-full bg-royal hover:bg-royal-dark text-white font-semibold py-2.5 px-4 rounded-xl transition shadow-pill flex items-center justify-center gap-1.5 text-sm">
+          <span>খুঁজুন</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+      </div>
+    </form>
+
+    <!-- Quick Category Filter Chips -->
+    <div class="flex flex-wrap gap-2 mt-4">
+      <a href="/search{% if q %}?q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if not selected_category else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        সবগুলো
+      </a>
+      <a href="/search?category=domain{% if q %}&q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if selected_category == 'domain' else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        <i class="fa-solid fa-globe mr-1"></i> Domain
+      </a>
+      <a href="/search?category=url{% if q %}&q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if selected_category == 'url' else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        <i class="fa-solid fa-link mr-1"></i> Link / URL
+      </a>
+      <a href="/search?category=telegram{% if q %}&q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if selected_category == 'telegram' else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        <i class="fa-solid fa-paper-plane mr-1"></i> Telegram
+      </a>
+      <a href="/search?category=bkash{% if q %}&q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if selected_category == 'bkash' else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        <i class="fa-solid fa-wallet mr-1"></i> bKash
+      </a>
+      <a href="/search?category=nagad{% if q %}&q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if selected_category == 'nagad' else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        <i class="fa-solid fa-money-bill-wave mr-1"></i> Nagad
+      </a>
+      <a href="/search?category=rocket{% if q %}&q={{ q }}{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white shadow-sm' if selected_category == 'rocket' else 'bg-white text-slate-600 border border-slate-200 hover:border-royal' }}">
+        <i class="fa-solid fa-bolt mr-1"></i> Rocket
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Search Results Section -->
+{% if results %}
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-base sm:text-lg font-bold text-navy">
+      পাওয়া ফলাফল (<span class="text-royal">{{ results|length }}</span>টি)
+    </h2>
+    {% if q %}
+    <span class="text-xs text-slate-500">সার্চ: <strong class="text-navy">"{{ q }}"</strong></span>
+    {% endif %}
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+    {% for item in results %}
+    <a href="/search/{{ item.id }}"
+       class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-card hover:border-royal transition flex flex-col justify-between group">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-royal-light text-royal uppercase">
+            {{ item.category }}
+          </span>
+          {% if item.status == 'trusted' %}
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-tealtrust-light text-tealtrust">
+              <i class="fa-solid fa-circle-check mr-1"></i>বিশ্বস্ত ({{ item.trust_score }}%)
+            </span>
+          {% elif item.status == 'scam' %}
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-50 text-red-600">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i>স্ক্যাম সতর্কতা ({{ item.trust_score }}%)
+            </span>
+          {% elif item.status == 'caution' %}
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600">
+              <i class="fa-solid fa-circle-exclamation mr-1"></i>সতর্ক থাকুন ({{ item.trust_score }}%)
+            </span>
+          {% else %}
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+              যাচাই হয়নি ({{ item.trust_score }}%)
+            </span>
+          {% endif %}
+        </div>
+
+        <h3 class="font-bold text-navy text-base truncate group-hover:text-royal transition">
+          {{ item.display_name }}
+        </h3>
+        <p class="text-xs text-slate-500 truncate mt-0.5">{{ item.identifier }}</p>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <div class="flex items-center gap-3">
+          <span><i class="fa-solid fa-thumbs-up text-tealtrust mr-1"></i>{{ item.upvotes }}</span>
+          <span><i class="fa-solid fa-flag text-red-500 mr-1"></i>{{ item.report_count }} রিপোর্ট</span>
+        </div>
+        <span class="text-royal font-semibold">প্রোফাইল দেখুন &rarr;</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+{% elif searched %}
+  <!-- Not Found State -->
+  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-8 sm:p-12 text-center max-w-2xl mx-auto mb-8">
+    <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-4">
+      <i class="fa-solid fa-folder-open"></i>
+    </div>
+    <span class="inline-block px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold mb-2">Not Found</span>
+    <h2 class="text-xl font-extrabold text-navy mb-2">ডেটাবেজে কোনো তথ্য পাওয়া যায়নি</h2>
+    <p class="text-sm text-slate-500 leading-relaxed mb-6">
+      "<strong class="text-navy">{{ q }}</strong>" সম্পর্কে এখনো কোনো প্রোফাইল বা রিপোর্ট যুক্ত হয়নি। তবে তথ্য না থাকার অর্থ এই নয় যে এটি ১০০% নিরাপদ—লেনদেনের আগে নিজেও সতর্ক থাকুন।
+    </p>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a href="/reports" class="inline-flex items-center gap-2 bg-royal hover:bg-royal-dark text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-pill transition">
+        <i class="fa-solid fa-flag"></i> প্রতারণার রিপোর্ট জমা দিন
+      </a>
+      <a href="/search" class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-navy px-5 py-2.5 rounded-xl text-sm font-semibold transition">
+        আবার সার্চ করুন
+      </a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Helpful Search Tips + Coming Soon Notice -->
+<section class="grid md:grid-cols-2 gap-4">
+  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5">
+    <h3 class="font-bold text-navy text-sm mb-2 flex items-center gap-2">
+      <i class="fa-solid fa-lightbulb text-amber-500"></i> সঠিক সার্চ করার নিয়ম
+    </h3>
+    <ul class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
+      <li><strong>Domain:</strong> শুধু ডোমেইন লিখুন (যেমন: <code class="bg-slate-100 px-1.5 py-0.5 rounded">example.com</code>)</li>
+      <li><strong>Telegram:</strong> ইউজারনেম বা লিংক দিন (যেমন: <code class="bg-slate-100 px-1.5 py-0.5 rounded">@channelname</code>)</li>
+      <li><strong>bKash / Nagad / Rocket:</strong> ১১ ডিজিটের মোবাইল নম্বর লিখুন (যেমন: <code class="bg-slate-100 px-1.5 py-0.5 rounded">017xxxxxxxx</code>)</li>
+    </ul>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 flex flex-col justify-between">
+    <div>
+      <h3 class="font-bold text-navy text-sm mb-1.5 flex items-center gap-2">
+        <i class="fa-solid fa-hourglass-half text-royal"></i> আরও ক্যাটাগরি আসছে সামনে
+      </h3>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        বর্তমানে ৬টি ক্যাটাগরিতে সার্চ চালু আছে। শীঘ্রই Facebook Page, WhatsApp নম্বর ও Crypto Wallet যাচাই সুবিধা যুক্ত হবে।
+      </p>
+    </div>
+    <a href="/coming-soon" class="text-xs font-semibold text-royal hover:underline mt-3 inline-block">
+      আসন্ন ফিচারসমূহ দেখুন &rarr;
+    </a>
+  </div>
+</section>
+
+{% endblock %}
