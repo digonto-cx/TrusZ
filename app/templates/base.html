@@ -126,7 +126,7 @@
       {% endif %}
     </nav>
 
-    <div class="p-3.5">
+    <div class="p-3.5 space-y-2">
       <div class="bg-coldwhite border border-slate-200/80 rounded-2xl p-4 text-center">
         <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
           <i class="fa-solid fa-shield-check"></i>
@@ -134,6 +134,11 @@
         <p class="font-bold text-xs text-navy">অনলাইনে নিরাপদ থাকুন</p>
         <p class="text-[11px] text-slate-500 mt-0.5">যাচাই করুন • রিভিউ দিন • সুরক্ষিত থাকুন</p>
       </div>
+      {% if user %}
+      <a href="/logout" class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
+        <i class="fa-solid fa-right-from-bracket"></i> লগআউট
+      </a>
+      {% endif %}
     </div>
   </aside>
 
@@ -153,7 +158,7 @@
       </button>
     </div>
 
-    <!-- User Quick Card inside Drawer (সবসময় আপডেটেড নাম ও ছবি দেখাবে) -->
+    <!-- User Quick Card inside Drawer -->
     <div class="px-4 pt-4 pb-2">
       {% if user %}
       <a href="/profile" class="flex items-center gap-3 p-3 rounded-2xl hero-surface border border-blue-100">
@@ -209,15 +214,23 @@
       {% endif %}
     </nav>
 
-    <div class="p-3.5 border-t border-slate-100 bg-coldwhite/50 text-center">
-      <p class="text-[11px] font-semibold text-slate-500">
+    <!-- Drawer Bottom: Logout Option (লগইন থাকলে) -->
+    <div class="p-3.5 border-t border-slate-100 bg-coldwhite/60 space-y-2">
+      {% if user %}
+      <a href="/logout"
+         class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-100 text-red-600 text-xs font-bold transition">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>অ্যাকাউন্ট থেকে লগআউট</span>
+      </a>
+      {% endif %}
+      <p class="text-[11px] font-semibold text-slate-500 text-center">
         <i class="fa-solid fa-shield-check text-tealtrust mr-1"></i> যাচাই করুন • নিরাপদ থাকুন
       </p>
     </div>
   </aside>
 
   <!-- Main Content Wrapper -->
-  <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-24 md:pb-0 bg-coldwhite">
+  <div class="flex-1 md:pl-64 flex flex-col min-h-screen bg-coldwhite">
 
     <!-- Top Header Bar -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -279,107 +292,110 @@
       {% block content %}{% endblock %}
     </main>
 
-    <!-- ছবির মতো আধুনিক ডার্ক SaaS Footer (OPENPROOF Watermark + TG/FB + © 2026) -->
-    <footer class="bg-[#0B0F17] text-slate-300 mt-12 relative overflow-hidden">
-      <!-- Top Hero / Community CTA inside Footer -->
-      <div class="max-w-7xl mx-auto px-6 pt-12 pb-6 text-center relative z-10">
-        <h2 class="text-xl sm:text-3xl font-extrabold text-white leading-snug mb-2">
-          নিরাপদ অনলাইন লেনদেনের জন্য<br class="hidden sm:inline" /> যুক্ত হোন OpenProof কমিউনিটিতে
+    <!-- Light Cold-White Footer (১,০০০+ মানুষ CTA + OPENPROOF Watermark + FA Icons + © 2026) -->
+    <footer class="bg-white border-t border-slate-200/80 mt-12 relative overflow-hidden">
+      <!-- Soft Light Top CTA Banner -->
+      <div class="bg-gradient-to-b from-[#EFF6FF]/70 via-[#F8FAFC] to-white px-6 pt-12 pb-6 text-center relative z-10">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-blue-100 text-royal text-xs font-bold shadow-2xs mb-3">
+          <i class="fa-solid fa-users text-tealtrust"></i> নির্ভরযোগ্য ১,০০০+ সচেতন মানুষের কমিউনিটি
+        </span>
+        <h2 class="text-xl sm:text-3xl font-extrabold text-navy leading-snug mb-2">
+          নির্ভরযোগ্য ১,০০০+ মানুষের সাথে যুক্ত হোন<br class="hidden sm:inline" /> নিরাপদ অনলাইন লেনদেনের জন্য
         </h2>
-        <p class="text-xs sm:text-sm text-slate-400 max-w-lg mx-auto mb-6">
-          স্ক্যাম এলার্ট, রিয়েল-টাইম আপডেট এবং কমিউনিটির অভিজ্ঞতা পেতে আমাদের অফিসিয়াল চ্যানেলগুলোতে যুক্ত থাকুন।
+        <p class="text-xs sm:text-sm text-slate-500 max-w-lg mx-auto mb-6">
+          স্ক্যাম সতর্কতা, রিয়েল-টাইম আপডেট ও কমিউনিটির যাচাইকৃত অভিজ্ঞতা পেতে আমাদের অফিসিয়াল চ্যানেলগুলোতে যুক্ত থাকুন।
         </p>
 
-        <!-- Social Channel Buttons (Telegram & Facebook) -->
+        <!-- Telegram & Facebook Channel Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-3">
           <a href="https://t.me/openproof_bd" target="_blank" rel="noopener"
-             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-sky-500/20 border border-white/10 text-white text-xs font-semibold transition">
-            <i class="fa-brands fa-telegram text-sky-400 text-base"></i>
+             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold transition shadow-2xs">
+            <i class="fa-brands fa-telegram text-sky-500 text-base"></i>
             <span>Telegram Channel</span>
           </a>
           <a href="https://facebook.com/openproof.site" target="_blank" rel="noopener"
-             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-blue-500/20 border border-white/10 text-white text-xs font-semibold transition">
-            <i class="fa-brands fa-facebook text-blue-400 text-base"></i>
+             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-royal-light hover:bg-blue-100 border border-blue-200 text-royal text-xs font-bold transition shadow-2xs">
+            <i class="fa-brands fa-facebook text-royal text-base"></i>
             <span>Facebook Page</span>
           </a>
         </div>
       </div>
 
-      <!-- Subtle Giant Watermark (ছবির মতো ব্যাকগ্রাউন্ড টেক্সট) -->
+      <!-- Subtle Giant Watermark (Light Mode Soft Slate) -->
       <div class="select-none pointer-events-none text-center overflow-hidden -my-3 sm:-my-6">
-        <span class="text-[54px] sm:text-[110px] lg:text-[148px] font-black tracking-widest uppercase text-transparent bg-clip-text bg-gradient-to-b from-white/[0.06] to-transparent leading-none block">
+        <span class="text-[52px] sm:text-[108px] lg:text-[146px] font-black tracking-widest uppercase text-transparent bg-clip-text bg-gradient-to-b from-slate-900/[0.05] to-transparent leading-none block">
           OPENPROOF
         </span>
       </div>
 
-      <!-- Multi-Column Links -->
-      <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 relative z-10 border-t border-white/5">
+      <!-- Multi-Column Links with Font Awesome Icons -->
+      <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 relative z-10 border-t border-slate-100">
         <!-- Brand Logo + Desc -->
         <div class="lg:col-span-2">
-          <a href="/" class="inline-block bg-white px-3 py-1.5 rounded-xl mb-4">
+          <a href="/" class="inline-block mb-3.5">
             <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
                  alt="OpenProof"
-                 class="h-7 w-auto object-contain" />
+                 class="h-8 w-auto object-contain" />
           </a>
-          <p class="text-xs text-slate-400 leading-relaxed max-w-xs mb-4">
+          <p class="text-xs text-slate-500 leading-relaxed max-w-xs mb-4">
             যেকোনো ওয়েবসাইট, লিংক, টেলিগ্রাম চ্যানেল বা পেমেন্ট নম্বরে লেনদেন করার আগে সত্যতা যাচাই করুন এবং কমিউনিটির অভিজ্ঞতা জানুন।
           </p>
-          <div class="flex items-center gap-3 text-slate-400">
+          <div class="flex items-center gap-2.5">
             <a href="https://t.me/openproof_bd" target="_blank" rel="noopener" aria-label="Telegram"
-               class="w-8 h-8 rounded-lg bg-white/5 hover:bg-sky-500/20 hover:text-sky-400 flex items-center justify-center transition">
-              <i class="fa-brands fa-telegram"></i>
+               class="w-9 h-9 rounded-xl bg-coldwhite hover:bg-sky-50 border border-slate-200/80 text-slate-500 hover:text-sky-600 flex items-center justify-center transition">
+              <i class="fa-brands fa-telegram text-base"></i>
             </a>
             <a href="https://facebook.com/openproof.site" target="_blank" rel="noopener" aria-label="Facebook"
-               class="w-8 h-8 rounded-lg bg-white/5 hover:bg-blue-500/20 hover:text-blue-400 flex items-center justify-center transition">
-              <i class="fa-brands fa-facebook-f"></i>
+               class="w-9 h-9 rounded-xl bg-coldwhite hover:bg-blue-50 border border-slate-200/80 text-slate-500 hover:text-royal flex items-center justify-center transition">
+              <i class="fa-brands fa-facebook-f text-sm"></i>
             </a>
           </div>
         </div>
 
         <!-- যাচাই ক্যাটাগরি -->
         <div>
-          <h4 class="font-bold text-xs uppercase tracking-wider text-white mb-3.5">যাচাই ক্যাটাগরি</h4>
-          <ul class="space-y-2 text-xs text-slate-400">
-            <li><a href="/search?category=domain" class="hover:text-white transition">Website Domain</a></li>
-            <li><a href="/search?category=url" class="hover:text-white transition">Website Link / URL</a></li>
-            <li><a href="/search?category=telegram" class="hover:text-white transition">Telegram Channel</a></li>
-            <li><a href="/search?category=bkash" class="hover:text-white transition">bKash / Nagad / Rocket</a></li>
+          <h4 class="font-bold text-xs uppercase tracking-wider text-navy mb-3.5">যাচাই ক্যাটাগরি</h4>
+          <ul class="space-y-2.5 text-xs text-slate-500">
+            <li><a href="/search?category=domain" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-globe text-royal/70 w-3.5"></i> Website Domain</a></li>
+            <li><a href="/search?category=url" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-link text-royal/70 w-3.5"></i> Website Link / URL</a></li>
+            <li><a href="/search?category=telegram" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-paper-plane text-sky-500 w-3.5"></i> Telegram Channel</a></li>
+            <li><a href="/search?category=bkash" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-wallet text-tealtrust w-3.5"></i> bKash / Nagad / Rocket</a></li>
           </ul>
         </div>
 
         <!-- পেজসমূহ -->
         <div>
-          <h4 class="font-bold text-xs uppercase tracking-wider text-white mb-3.5">পেজসমূহ</h4>
-          <ul class="space-y-2 text-xs text-slate-400">
-            <li><a href="/" class="hover:text-white transition">হোম</a></li>
-            <li><a href="/search" class="hover:text-white transition">ট্রাস্ট চেকার</a></li>
-            <li><a href="/reports" class="hover:text-white transition">স্ক্যাম রিপোর্ট</a></li>
-            <li><a href="/community" class="hover:text-white transition">কমিউনিটি রিভিউ</a></li>
+          <h4 class="font-bold text-xs uppercase tracking-wider text-navy mb-3.5">পেজসমূহ</h4>
+          <ul class="space-y-2.5 text-xs text-slate-500">
+            <li><a href="/" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-house text-slate-400 w-3.5"></i> হোম</a></li>
+            <li><a href="/search" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-magnifying-glass text-slate-400 w-3.5"></i> ট্রাস্ট চেকার</a></li>
+            <li><a href="/reports" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-flag text-red-400 w-3.5"></i> স্ক্যাম রিপোর্ট</a></li>
+            <li><a href="/community" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-users text-slate-400 w-3.5"></i> কমিউনিটি রিভিউ</a></li>
           </ul>
         </div>
 
         <!-- দ্রুত লিংক -->
         <div>
-          <h4 class="font-bold text-xs uppercase tracking-wider text-white mb-3.5">দ্রুত লিংক</h4>
-          <ul class="space-y-2 text-xs text-slate-400">
-            <li><a href="/trusted" class="hover:text-white transition">বিশ্বস্ত তালিকা (শীঘ্রই)</a></li>
-            <li><a href="/coming-soon" class="hover:text-white transition">আসন্ন ফিচার</a></li>
-            <li><a href="/about" class="hover:text-white transition">আমাদের সম্পর্কে</a></li>
-            <li><a href="https://t.me/openproof_bd" target="_blank" rel="noopener" class="hover:text-sky-400 transition">টেলিগ্রাম চ্যানেল</a></li>
+          <h4 class="font-bold text-xs uppercase tracking-wider text-navy mb-3.5">দ্রুত লিংক</h4>
+          <ul class="space-y-2.5 text-xs text-slate-500">
+            <li><a href="/trusted" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-trophy text-amber-500 w-3.5"></i> বিশ্বস্ত তালিকা (শীঘ্রই)</a></li>
+            <li><a href="/coming-soon" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-hourglass-half text-slate-400 w-3.5"></i> আসন্ন ফিচার</a></li>
+            <li><a href="/about" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-circle-info text-slate-400 w-3.5"></i> আমাদের সম্পর্কে</a></li>
+            <li><a href="https://t.me/openproof_bd" target="_blank" rel="noopener" class="inline-flex items-center gap-2 hover:text-sky-600 transition"><i class="fa-brands fa-telegram text-sky-500 w-3.5"></i> টেলিগ্রাম চ্যানেল</a></li>
           </ul>
         </div>
       </div>
 
-      <!-- Bottom Copyright Bar © 2026 -->
-      <div class="border-t border-white/10 px-6 py-4">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-400">
-          <p>&copy; 2026 <strong class="text-white">OpenProof</strong> — সর্বস্বত্ব সংরক্ষিত।</p>
+      <!-- Bottom Copyright Bar © 2026 (Bottom Nav-এর জন্য মোবাইলে পর্যাপ্ত padding সহ) -->
+      <div class="border-t border-slate-100 bg-coldwhite px-6 pt-4 pb-24 md:py-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+          <p>&copy; 2026 <strong class="text-navy">OpenProof</strong> — সর্বস্বত্ব সংরক্ষিত।</p>
           <div class="flex items-center gap-4">
-            <a href="/about" class="hover:text-white">নীতিমালা</a>
-            <span class="text-slate-600">•</span>
-            <a href="https://facebook.com/openproof.site" target="_blank" rel="noopener" class="hover:text-white">Facebook</a>
-            <span class="text-slate-600">•</span>
-            <a href="https://t.me/openproof_bd" target="_blank" rel="noopener" class="hover:text-white">Telegram</a>
+            <a href="/about" class="inline-flex items-center gap-1 hover:text-royal"><i class="fa-solid fa-shield-halved text-[11px]"></i> নীতিমালা</a>
+            <span class="text-slate-300">•</span>
+            <a href="https://facebook.com/openproof.site" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:text-royal"><i class="fa-brands fa-facebook text-[11px]"></i> Facebook</a>
+            <span class="text-slate-300">•</span>
+            <a href="https://t.me/openproof_bd" target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:text-sky-600"><i class="fa-brands fa-telegram text-[11px]"></i> Telegram</a>
           </div>
         </div>
       </div>
@@ -390,31 +406,26 @@
   <nav id="mobileBottomNav"
        class="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-full shadow-dock p-1.5 flex items-center gap-0.5 max-w-[95vw]">
 
-    <!-- 1. Home -->
     <a href="/" class="bottom-tab {{ 'is-active' if active_nav == 'home' else '' }}">
       <i class="fa-solid fa-house text-[16px]"></i>
       <span class="tab-label">হোম</span>
     </a>
 
-    <!-- 2. Search -->
     <a href="/search" class="bottom-tab {{ 'is-active' if active_nav in ('search','websites','telegram','payments') else '' }}">
       <i class="fa-solid fa-magnifying-glass text-[16px]"></i>
       <span class="tab-label">যাচাই</span>
     </a>
 
-    <!-- 3. Reports -->
     <a href="/reports" class="bottom-tab {{ 'is-active' if active_nav == 'reports' else '' }}">
       <i class="fa-solid fa-flag text-[16px]"></i>
       <span class="tab-label">রিপোর্ট</span>
     </a>
 
-    <!-- 4. Community -->
     <a href="/community" class="bottom-tab {{ 'is-active' if active_nav == 'community' else '' }}">
       <i class="fa-solid fa-users text-[16px]"></i>
       <span class="tab-label">কমিউনিটি</span>
     </a>
 
-    <!-- 5. Profile -->
     <a href="{{ '/profile' if user else '/login' }}" class="bottom-tab {{ 'is-active' if active_nav in ('profile','auth','admin','notification') else '' }}">
       <i class="fa-solid fa-circle-user text-[17px]"></i>
       <span class="tab-label">প্রোফাইল</span>
