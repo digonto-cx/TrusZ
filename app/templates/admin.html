@@ -1,0 +1,349 @@
+{% extends "base.html" %}
+{% block title %}অ্যাডমিন প্যানেল — OpenProof{% endblock %}
+{% block content %}
+
+<div class="max-w-6xl mx-auto space-y-6 pb-8">
+
+  <!-- Top Admin Header -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-navy text-white text-[11px] font-bold mb-2">
+        <i class="fa-solid fa-shield-halved text-blue-400"></i> Administrator Control
+      </div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-navy">অ্যাডমিন কন্ট্রোল প্যানেল</h1>
+      <p class="text-xs text-slate-500 mt-0.5">লগইন করা অ্যাকাউন্ট: <strong class="text-royal">{{ user.email }}</strong></p>
+    </div>
+
+    <!-- Quick Stats Pills -->
+    <div class="grid grid-cols-3 gap-2.5 text-center">
+      <div class="px-3.5 py-2.5 rounded-2xl bg-coldwhite border border-slate-200/70">
+        <p class="text-base sm:text-lg font-extrabold text-navy leading-none">{{ imgbb_keys|length }}</p>
+        <p class="text-[10.5px] text-slate-500 mt-1">ImgBB Keys</p>
+      </div>
+      <div class="px-3.5 py-2.5 rounded-2xl bg-coldwhite border border-slate-200/70">
+        <p class="text-base sm:text-lg font-extrabold text-royal leading-none">{{ profiles|length }}</p>
+        <p class="text-[10.5px] text-slate-500 mt-1">Users</p>
+      </div>
+      <div class="px-3.5 py-2.5 rounded-2xl bg-coldwhite border border-slate-200/70">
+        <p class="text-base sm:text-lg font-extrabold text-red-500 leading-none">{{ user_reports|length }}</p>
+        <p class="text-[10.5px] text-slate-500 mt-1">ID Alerts</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Section Switcher Tabs -->
+  <div class="flex flex-wrap gap-2" id="adminTabs">
+    <button type="button" data-tab="keys"
+            class="admin-tab-btn px-4 py-2 rounded-full text-xs font-bold bg-navy text-white transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-key"></i> Brevo ও ImgBB Keys
+    </button>
+    <button type="button" data-tab="users"
+            class="admin-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-royal transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-users"></i> ইউজার ও ব্যাজ ({{ profiles|length }})
+    </button>
+    <button type="button" data-tab="entities"
+            class="admin-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-royal transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-globe"></i> Entities ও Score ({{ entities|length }})
+    </button>
+    <button type="button" data-tab="reports"
+            class="admin-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-royal transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-flag"></i> রিপোর্ট ও ID অ্যালার্ট
+    </button>
+  </div>
+
+  <!-- =========================================================
+       TAB 1: BREVO DAILY QUOTA + IMGBB LOAD BALANCER KEYS
+       ========================================================= -->
+  <div id="tab-keys" class="admin-tab-panel space-y-5">
+
+    <!-- Brevo Daily Email Quota (290/day) -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-2">
+            <i class="fa-solid fa-envelope-open-text text-royal"></i> Brevo Daily Email Quota
+          </h2>
+          <p class="text-xs text-slate-500">দৈনিক {{ brevo_daily_limit }}টি কনফার্মেশন ইমেইল লিমিট (ফ্রন্টএন্ডে গোপন থাকে)।</p>
+        </div>
+        <span class="px-3.5 py-1.5 rounded-full text-xs font-bold w-fit {{ 'bg-red-50 text-red-600' if brevo_today_count >= brevo_daily_limit else 'bg-tealtrust-light text-tealtrust' }}">
+          আজ পাঠানো হয়েছে: {{ brevo_today_count }} / {{ brevo_daily_limit }}
+        </span>
+      </div>
+      {% set pct = ((brevo_today_count / brevo_daily_limit) * 100)|round|int if brevo_daily_limit else 0 %}
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full rounded-full transition-all {{ 'bg-red-500' if pct >= 100 else 'bg-royal' }}" style="width: {{ [pct, 100]|min }}%"></div>
+      </div>
+    </section>
+
+    <!-- ImgBB API Keys (Load Balancing) -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <div class="mb-4">
+        <h2 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-2">
+          <i class="fa-solid fa-images text-royal"></i> ImgBB API Keys (Load Balancing)
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          এখানে যুক্ত করা Active Key-গুলো Least-Used পদ্ধতিতে স্বয়ংক্রিয়ভাবে Load Balance হয় (.env ব্যবহৃত হয় না)।
+        </p>
+      </div>
+
+      <!-- Add New Key Form -->
+      <form action="/admin/imgbb/add" method="POST" class="grid sm:grid-cols-12 gap-2.5 mb-5">
+        <input type="text" name="label" required placeholder="অ্যাকাউন্টের নাম (e.g. Key 1)"
+               class="sm:col-span-4 bg-coldwhite border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:bg-white focus:border-royal" />
+        <input type="text" name="api_key" required placeholder="ImgBB API Key পেস্ট করুন..."
+               class="sm:col-span-6 bg-coldwhite border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:bg-white focus:border-royal" />
+        <button type="submit"
+                class="sm:col-span-2 bg-royal hover:bg-royal-dark text-white font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm shadow-sm transition">
+          + Add Key
+        </button>
+      </form>
+
+      <!-- Keys Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-[11px] font-bold text-slate-400 uppercase bg-coldwhite border-y border-slate-100">
+            <tr>
+              <th class="px-4 py-3">Label</th>
+              <th class="px-4 py-3">API Key</th>
+              <th class="px-4 py-3">Usage / Errors</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+            {% for k in imgbb_keys %}
+            <tr class="hover:bg-coldwhite/60">
+              <td class="px-4 py-3 font-bold text-navy">{{ k.label }}</td>
+              <td class="px-4 py-3 font-mono text-xs text-slate-500">{{ k.api_key[:6] }}••••{{ k.api_key[-4:] }}</td>
+              <td class="px-4 py-3 text-xs">
+                <span class="font-semibold text-navy">{{ k.usage_count }}</span> uses /
+                <span class="text-red-500 font-semibold">{{ k.error_count }}</span> err
+              </td>
+              <td class="px-4 py-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ 'bg-tealtrust-light text-tealtrust' if k.is_active else 'bg-slate-100 text-slate-500' }}">
+                  {{ 'Active' if k.is_active else 'Paused' }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right">
+                <div class="inline-flex items-center gap-1.5">
+                  <form action="/admin/imgbb/{{ k.id }}/toggle" method="POST">
+                    <button type="submit" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-coldwhite text-xs font-semibold">
+                      {{ 'Pause' if k.is_active else 'Enable' }}
+                    </button>
+                  </form>
+                  <form action="/admin/imgbb/{{ k.id }}/delete" method="POST" onsubmit="return confirm('এই Key ডিলিট করবেন?')">
+                    <button type="submit" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold">
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="px-4 py-6 text-center text-xs text-slate-400">কোনো ImgBB Key যুক্ত করা হয়নি।</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       TAB 2: USER PROFILES & BADGES (Verified Tick + Volunteer)
+       ========================================================= -->
+  <div id="tab-users" class="admin-tab-panel hidden">
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-navy">ইউজার প্রোফাইল ও ব্যাজ কন্ট্রোল</h2>
+          <p class="text-xs text-slate-500">লাইট গ্রিন Verified টিক এবং Volunteer ব্যাজ প্রদান বা বাতিল করুন।</p>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input type="text" id="adminUserFilter" placeholder="নাম, ইমেইল বা UID খুঁজুন..."
+                 class="w-full bg-coldwhite border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs focus:outline-none focus:border-royal" />
+        </div>
+      </div>
+
+      <div class="space-y-2.5" id="adminUserList">
+        {% for p in profiles %}
+        <form action="/admin/profile/{{ p.id }}/badges" method="POST"
+              data-search="{{ (p.full_name ~ ' ' ~ p.email ~ ' ' ~ (p.username or '') ~ ' ' ~ (p.uid or ''))|lower }}"
+              class="admin-user-row flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-coldwhite border border-slate-200/70">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center overflow-hidden shrink-0">
+              {% if p.avatar_url %}
+                <img src="{{ p.avatar_url }}" alt="{{ p.full_name }}" class="w-full h-full object-cover" />
+              {% else %}
+                {{ p.full_name[0]|upper }}
+              {% endif %}
+            </div>
+            <div class="min-w-0">
+              <a href="/u/{{ p.username or p.uid }}" target="_blank" class="font-bold text-navy hover:text-royal text-xs sm:text-sm truncate block">
+                {{ p.full_name }}
+                <span class="text-slate-400 font-normal">(@{{ p.username or p.uid }})</span>
+              </a>
+              <p class="text-[11px] text-slate-500 truncate">{{ p.email }} • UID: {{ p.uid }}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+              <input type="checkbox" name="is_verified" {{ 'checked' if p.is_verified else '' }} class="accent-emerald-500 w-3.5 h-3.5" />
+              <span>Verified টিক</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+              <input type="checkbox" name="is_volunteer" {{ 'checked' if p.is_volunteer else '' }} class="accent-tealtrust w-3.5 h-3.5" />
+              <span>Volunteer</span>
+            </label>
+            <button type="submit" class="px-4 py-1.5 rounded-xl bg-navy hover:bg-royal text-white text-xs font-bold transition">
+              Save
+            </button>
+          </div>
+        </form>
+        {% else %}
+        <p class="text-xs text-slate-400 text-center py-4">কোনো ইউজার পাওয়া যায়নি।</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       TAB 3: ENTITIES & TRUST SCORE MODERATION
+       ========================================================= -->
+  <div id="tab-entities" class="admin-tab-panel hidden">
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-navy mb-4">Entities ও Trust Score নিয়ন্ত্রণ</h2>
+      <div class="space-y-2.5">
+        {% for e in entities %}
+        <form action="/admin/entity/{{ e.id }}/status" method="POST"
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-coldwhite border border-slate-200/70">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-0.5">
+              <span class="text-[10.5px] font-bold uppercase px-2 py-0.5 rounded bg-royal-light text-royal">{{ e.category }}</span>
+              <a href="/search/{{ e.id }}" target="_blank" class="font-bold text-navy hover:text-royal text-xs sm:text-sm truncate">{{ e.display_name }}</a>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">{{ e.identifier }} • Reports: {{ e.report_count }}</p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <select name="status" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-navy">
+              {% for st in ['trusted', 'unverified', 'caution', 'scam'] %}
+              <option value="{{ st }}" {{ 'selected' if e.status == st else '' }}>{{ st }}</option>
+              {% endfor %}
+            </select>
+            <input type="number" name="trust_score" value="{{ e.trust_score }}" min="0" max="100"
+                   class="w-16 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-center" />
+            <button type="submit" class="bg-navy hover:bg-royal text-white px-4 py-1.5 rounded-xl text-xs font-bold transition">Save</button>
+          </div>
+        </form>
+        {% else %}
+        <p class="text-xs text-slate-400 text-center py-4">কোনো Entity পাওয়া যায়নি।</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       TAB 4: SCAM REPORTS & REPORTED USER PROFILES
+       ========================================================= -->
+  <div id="tab-reports" class="admin-tab-panel hidden space-y-5">
+
+    <!-- Scam Reports Moderation -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-navy mb-4">সাম্প্রতিক স্ক্যাম রিপোর্ট মডারেশন</h2>
+      <div class="space-y-3">
+        {% for r in recent_reports %}
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-coldwhite border border-slate-200/70">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ 'bg-tealtrust-light text-tealtrust' if r.status == 'approved' else ('bg-red-50 text-red-600' if r.status == 'rejected' else 'bg-amber-50 text-amber-600') }}">
+                {{ r.status }}
+              </span>
+              <a href="/search/{{ r.entities.id }}" target="_blank" class="font-bold text-navy hover:text-royal text-xs sm:text-sm truncate">
+                {{ r.title }}
+              </a>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">Target: {{ r.entities.identifier }} • By: {{ r.reporter_email }}</p>
+            {% if r.proof_image_url %}
+            <a href="{{ r.proof_image_url }}" target="_blank" class="inline-block text-[11px] font-bold text-royal hover:underline mt-1">
+              <i class="fa-solid fa-image mr-1"></i> প্রমাণ দেখুন
+            </a>
+            {% endif %}
+          </div>
+
+          <form action="/admin/report/{{ r.id }}/status" method="POST" class="flex items-center gap-2 shrink-0">
+            <select name="status" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold">
+              {% for st in ['approved', 'pending', 'rejected'] %}
+              <option value="{{ st }}" {{ 'selected' if r.status == st else '' }}>{{ st }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="bg-navy hover:bg-royal text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition">Update</button>
+          </form>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 text-center py-4">কোনো স্ক্যাম রিপোর্ট নেই।</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Reported User Profile IDs -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-navy mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-circle-exclamation text-red-500"></i> রিপোর্ট হওয়া ইউজার আইডি (User Reports)
+      </h2>
+      <div class="space-y-2.5">
+        {% for ur in user_reports %}
+        <div class="p-3.5 rounded-2xl bg-red-50/40 border border-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div>
+            {% if ur.profiles %}
+            <a href="/u/{{ ur.profiles.username or ur.profiles.uid }}" target="_blank" class="font-bold text-navy hover:text-royal">
+              {{ ur.profiles.full_name }} (@{{ ur.profiles.username or ur.profiles.uid }})
+            </a>
+            {% endif %}
+            <p class="text-slate-600 mt-0.5">কারণ: <strong>{{ ur.reason }}</strong></p>
+            <p class="text-[11px] text-slate-400 mt-0.5">রিপোর্টার: {{ ur.reporter_email }}</p>
+          </div>
+          <span class="text-[11px] text-slate-400 shrink-0">{{ ur.created_at[:10] if ur.created_at else '' }}</span>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 text-center py-4">কোনো ইউজার আইডির বিরুদ্ধে রিপোর্ট নেই।</p>
+        {% endfor %}
+      </div>
+    </section>
+
+  </div>
+
+</div>
+
+<script>
+  // Admin Section Tabs
+  document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll(".admin-tab-btn").forEach((b) => {
+        b.classList.remove("bg-navy", "text-white", "font-bold");
+        b.classList.add("bg-white", "border", "border-slate-200", "text-slate-600", "font-semibold");
+      });
+      btn.classList.remove("bg-white", "border", "border-slate-200", "text-slate-600", "font-semibold");
+      btn.classList.add("bg-navy", "text-white", "font-bold");
+
+      document.querySelectorAll(".admin-tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById("tab-" + target).classList.remove("hidden");
+    });
+  });
+
+  // Live User Search Filter
+  const userSearch = document.getElementById("adminUserFilter");
+  if (userSearch) {
+    userSearch.addEventListener("input", () => {
+      const q = userSearch.value.trim().toLowerCase();
+      document.querySelectorAll(".admin-user-row").forEach((row) => {
+        const hay = row.dataset.search || "";
+        row.classList.toggle("hidden", q && !hay.includes(q));
+      });
+    });
+  }
+</script>
+
+{% endblock %}
