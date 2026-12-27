@@ -1,6 +1,7 @@
 import math
 import random
 import re
+import uuid
 from typing import Optional
 from urllib.parse import urlencode
 
@@ -21,7 +22,12 @@ from app.auth import (
     require_user,
     require_admin,
 )
-from app.services.normalizer import VALID_CATEGORIES, normalize_identifier
+from app.services.normalizer import (
+    VALID_CATEGORIES,
+    normalize_identifier,
+    is_telegram_link,
+    extract_telegram_username,
+)
 from app.services.imgbb import upload_image_load_balanced
 from app.services.brevo import get_today_email_count, send_confirmation_email_via_brevo
 
@@ -30,7 +36,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 
-# -------------------- NOTIFICATION, PROFILE & TRUST HELPERS --------------------
+# -------------------- NOTIFICATION, PROFILE & XS HELPERS --------------------
 def create_notification(recipient_email: str, actor_email: str, notif_type: str, message: str, link: str):
     if not recipient_email or not actor_email:
         return
@@ -54,6 +60,18 @@ def base_context(request: Request, active_nav: str = "home", **kwargs):
     unread_notif_count = 0
     if user:
         try:
+            # সবসময় profiles টেবিল থেকে সর্বশেষ নাম, ছবি ও হ্যান্ডেল নেওয়া (Toggle Menu-তে সাথে সাথে আপডেট হবে)
+            prof_res = (
+                supabase_admin.table("profiles")
+                .select("full_name, avatar_url, username, uid")
+                .eq("email", user["email"].lower())
+                .execute()
+            ).data
+            if prof_res:
+                user["name"] = prof_res[0].get("full_name") or user.get("name")
+                user["avatar_url"] = prof_res[0].get("avatar_url") or ""
+                user["handle"] = prof_res[0].get("username") or prof_res[0].get("uid")
+
             res = (
                 supabase_admin.table("notifications")
                 .select("id", count="exact")
@@ -150,19 +168,87 @@ def recalculate_entity_trust(entity_id: int):
     }).eq("id", entity_id).execute()
 
 
+# -------------------- XS ENGINE HELPERS --------------------
+def sanitize_entity_for_viewer(entity: dict, viewer_email: Optional[str], is_admin: bool = False) -> dict:
+    """
+    is_xs = True হলে:
+    - অ্যাডমিন আসল ডেটা দেখবে।
+    - সাধারণ পাবলিকের কাছে রিপোর্ট ০, বুস্ট করা স্কোর ও আপভোট দেখাবে।
+    - রিপোর্টকারী নিজে সার্চ করলে শুধু তার নিজের দেওয়া রিপোর্টের সংখ্যা দেখাবে।
+    """
+    if not entity or not entity.get("is_xs") or is_admin:
+        return entity
+
+    e = dict(entity)
+    clean_viewer = (viewer_email or "").lower().strip()
+
+    user_report_count = 0
+    if clean_viewer:
+        r_chk = (
+            supabase_admin.table("reports")
+            .select("id", count="exact")
+            .eq("entity_id", e["id"])
+            .eq("reporter_email", clean_viewer)
+            .execute()
+        )
+        user_report_count = r_chk.count or 0
+
+    e["report_count"] = user_report_count
+    e["trust_score"] = e.get("xs_boost_score") or 95
+    e["upvotes"] = (e.get("upvotes") or 0) + (e.get("xs_boost_upvotes") or 45)
+    e["downvotes"] = 0
+    e["status"] = "trusted" if e["trust_score"] >= 70 else "unverified"
+    return e
+
+
+def filter_xs_reports(reports: list, viewer_email: Optional[str], is_admin: bool = False) -> list:
+    if is_admin:
+        return reports
+    clean_viewer = (viewer_email or "").lower().strip()
+    filtered = []
+    for r in reports:
+        ent = r.get("entities") or {}
+        if ent.get("is_xs"):
+            if clean_viewer and r.get("reporter_email", "").lower() == clean_viewer:
+                filtered.append(r)
+        else:
+            filtered.append(r)
+    return filtered
+
+
+def filter_xs_reviews(reviews: list, viewer_email: Optional[str], is_admin: bool = False, entity_is_xs: Optional[bool] = None) -> list:
+    if is_admin:
+        return reviews
+    clean_viewer = (viewer_email or "").lower().strip()
+    filtered = []
+    for rev in reviews:
+        ent_xs = entity_is_xs if entity_is_xs is not None else (rev.get("entities") or {}).get("is_xs", False)
+        if ent_xs and rev.get("rating_type") == "scam":
+            if clean_viewer and rev.get("user_email", "").lower() == clean_viewer:
+                filtered.append(rev)
+        else:
+            filtered.append(rev)
+    return filtered
+
+
 # -------------------- 1. LANDING PAGE (/) --------------------
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    recent_reports = (
+    viewer = get_current_user(request)
+    v_email = viewer["email"] if viewer else None
+    v_admin = bool(viewer and viewer.get("is_admin"))
+
+    recent_reports_raw = (
         supabase_admin.table("reports")
-        .select("*, entities(id, category, identifier, display_name, status, trust_score)")
+        .select("*, entities(id, category, identifier, display_name, status, trust_score, is_xs)")
         .eq("status", "approved")
         .order("created_at", desc=True)
-        .limit(4)
+        .limit(12)
         .execute()
     ).data or []
+    recent_reports = filter_xs_reports(recent_reports_raw, v_email, v_admin)[:4]
 
-    trusted_entities = (
+    trusted_entities_raw = (
         supabase_admin.table("entities")
         .select("*")
         .eq("status", "trusted")
@@ -170,7 +256,7 @@ async def home(request: Request):
         .limit(4)
         .execute()
     ).data or []
-
+    trusted_entities = [sanitize_entity_for_viewer(e, v_email, v_admin) for e in trusted_entities_raw]
     featured_entity = trusted_entities[0] if trusted_entities else None
 
     return templates.TemplateResponse(
@@ -196,6 +282,13 @@ async def search_page(
     results = []
     searched = False
     clean_q = (q or "").strip()
+
+    # যেকোনো Telegram লিংক সার্চ করলে সেটি লিংক না ধরে @username নিয়ে Telegram ক্যাটাগরিতে সার্চ করবে
+    if clean_q and (is_telegram_link(clean_q) or clean_q.startswith("@")):
+        tg_username = extract_telegram_username(clean_q)
+        if tg_username:
+            clean_q = tg_username
+            category = "telegram"
 
     if clean_q:
         searched = True
@@ -227,6 +320,11 @@ async def search_page(
             .limit(9)
             .execute()
         ).data or []
+
+    viewer = get_current_user(request)
+    v_email = viewer["email"] if viewer else None
+    v_admin = bool(viewer and viewer.get("is_admin"))
+    results = [sanitize_entity_for_viewer(item, v_email, v_admin) for item in results]
 
     nav_map = {
         "domain": "websites",
@@ -262,15 +360,24 @@ async def entity_detail(request: Request, entity_id: int):
             base_context(request, active_nav="search", searched=True, results=[], q="", selected_category=""),
             status_code=404,
         )
-    entity = ent_res.data[0]
-    reviews = (
+
+    raw_entity = ent_res.data[0]
+    viewer = get_current_user(request)
+    viewer_email = viewer["email"] if viewer else None
+    is_admin = bool(viewer and viewer.get("is_admin"))
+
+    entity = sanitize_entity_for_viewer(raw_entity, viewer_email, is_admin)
+
+    reviews_raw = (
         supabase_admin.table("reviews")
         .select("*")
         .eq("entity_id", entity_id)
         .order("created_at", desc=True)
         .execute()
     ).data or []
-    reports = (
+    reviews = filter_xs_reviews(reviews_raw, viewer_email, is_admin, bool(raw_entity.get("is_xs")))
+
+    reports_raw = (
         supabase_admin.table("reports")
         .select("*")
         .eq("entity_id", entity_id)
@@ -278,6 +385,10 @@ async def entity_detail(request: Request, entity_id: int):
         .order("created_at", desc=True)
         .execute()
     ).data or []
+    if raw_entity.get("is_xs") and not is_admin:
+        reports = [r for r in reports_raw if viewer_email and r.get("reporter_email", "").lower() == viewer_email.lower()]
+    else:
+        reports = reports_raw
 
     attach_author_profiles(reviews, "user_email")
     attach_author_profiles(reports, "reporter_email")
@@ -350,8 +461,8 @@ async def add_review(
         "comment": comment.strip(),
     }).execute()
 
-    ent = supabase_admin.table("entities").select("creator_email, display_name").eq("id", entity_id).single().execute().data
-    if ent and ent.get("creator_email"):
+    ent = supabase_admin.table("entities").select("creator_email, display_name, is_xs").eq("id", entity_id).single().execute().data
+    if ent and ent.get("creator_email") and not ent.get("is_xs"):
         actor_name = user.get("name") or user["email"].split("@")[0]
         create_notification(
             recipient_email=ent["creator_email"],
@@ -374,7 +485,7 @@ async def reports_page(request: Request, page: int = 1):
 
     res = (
         supabase_admin.table("reports")
-        .select("*, entities(id, category, identifier, display_name, status, trust_score)", count="exact")
+        .select("*, entities(id, category, identifier, display_name, status, trust_score, is_xs)", count="exact")
         .eq("status", "approved")
         .order("trending_score", desc=True)
         .order("created_at", desc=True)
@@ -383,7 +494,13 @@ async def reports_page(request: Request, page: int = 1):
     )
     total = res.count or 0
     total_pages = max(1, math.ceil(total / per_page))
-    reports = attach_author_profiles(res.data or [], "reporter_email")
+
+    viewer = get_current_user(request)
+    v_email = viewer["email"] if viewer else None
+    v_admin = bool(viewer and viewer.get("is_admin"))
+
+    reports = filter_xs_reports(res.data or [], v_email, v_admin)
+    attach_author_profiles(reports, "reporter_email")
 
     return templates.TemplateResponse(
         "reports.html",
@@ -412,6 +529,11 @@ async def create_report(
     proof_image: Optional[UploadFile] = File(None),
 ):
     user = require_user(request)
+
+    # Telegram লিংক হলে স্বয়ংক্রিয়ভাবে telegram ক্যাটাগরি ও @username নেবে
+    if is_telegram_link(identifier):
+        category = "telegram"
+
     if category not in VALID_CATEGORIES:
         raise HTTPException(status_code=400, detail="অবৈধ ক্যাটাগরি")
 
@@ -436,7 +558,7 @@ async def create_report(
         new_count = existing[0]["report_count"] + 1
         supabase_admin.table("entities").update({"report_count": new_count}).eq("id", entity_id).execute()
 
-        if existing[0].get("creator_email"):
+        if existing[0].get("creator_email") and not existing[0].get("is_xs"):
             actor_name = user.get("name") or user["email"].split("@")[0]
             create_notification(
                 recipient_email=existing[0]["creator_email"],
@@ -481,14 +603,21 @@ async def trusted_page(request: Request):
 
 @app.get("/community", response_class=HTMLResponse)
 async def community_page(request: Request):
-    reviews = (
+    reviews_raw = (
         supabase_admin.table("reviews")
-        .select("*, entities(id, category, identifier, display_name)")
+        .select("*, entities(id, category, identifier, display_name, is_xs)")
         .order("created_at", desc=True)
-        .limit(30)
+        .limit(40)
         .execute()
     ).data or []
+
+    viewer = get_current_user(request)
+    v_email = viewer["email"] if viewer else None
+    v_admin = bool(viewer and viewer.get("is_admin"))
+
+    reviews = filter_xs_reviews(reviews_raw, v_email, v_admin, None)[:30]
     attach_author_profiles(reviews, "user_email")
+
     return templates.TemplateResponse("community.html", base_context(request, active_nav="community", reviews=reviews))
 
 
@@ -536,6 +665,8 @@ async def login_submit(request: Request, email: str = Form(...), password: str =
                 "provider": "email",
                 "email_verified": True,
             }).execute()
+        else:
+            full_name = prof.get("full_name") or full_name
 
         token = create_session_token(res.user.email, res.user.id, full_name)
         resp = RedirectResponse(
@@ -732,6 +863,7 @@ async def google_callback(request: Request, code: Optional[str] = None, error: O
     existing = supabase_admin.table("profiles").select("*").eq("email", email).execute().data
     if existing:
         user_id = existing[0]["id"]
+        name = existing[0].get("full_name") or name
         if not existing[0].get("uid"):
             ensure_profile_uid(email)
         if not existing[0]["email_verified"]:
@@ -824,10 +956,11 @@ async def edit_profile_submit(
                 status_code=400,
             )
 
+    clean_bio = bio.replace("\r\n", "\n").strip()[:250]
     update_data = {
         "full_name": full_name.strip() or prof["full_name"],
         "username": clean_username or None,
-        "bio": bio.strip()[:250],
+        "bio": clean_bio,
         "is_private": is_private == "on",
     }
 
@@ -838,7 +971,10 @@ async def edit_profile_submit(
 
     supabase_admin.table("profiles").update(update_data).eq("id", prof["id"]).execute()
     target = clean_username or prof["uid"]
-    return RedirectResponse(url=f"/u/{target}", status_code=303)
+    resp = RedirectResponse(url=f"/u/{target}", status_code=303)
+    new_token = create_session_token(user["email"], user["user_id"], update_data["full_name"])
+    resp.set_cookie(COOKIE_NAME, new_token, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 7)
+    return resp
 
 
 @app.get("/u/{handle}", response_class=HTMLResponse)
@@ -872,33 +1008,40 @@ async def public_profile_page(request: Request, handle: str, tab: str = "reports
         ).data
         is_following = bool(f_chk)
 
-    started_entities = (
+    started_entities_raw = (
         supabase_admin.table("entities")
         .select("*")
         .eq("creator_email", prof["email"])
         .order("created_at", desc=True)
         .execute()
     ).data or []
+    # অন্যদের কাছে XS আইটেম প্রোফাইলের রিপোর্ট ট্যাবেও হাইড থাকবে (নিজে ও অ্যাডমিন ছাড়া)
+    if is_owner or is_admin_viewer:
+        started_entities = started_entities_raw
+    else:
+        started_entities = [e for e in started_entities_raw if not e.get("is_xs")]
     total_reported = len(started_entities)
 
-    user_reviews = (
+    user_reviews_raw = (
         supabase_admin.table("reviews")
-        .select("*, entities(id, category, identifier, display_name)")
+        .select("*, entities(id, category, identifier, display_name, is_xs)")
         .eq("user_email", prof["email"])
         .order("created_at", desc=True)
         .limit(30)
         .execute()
     ).data or []
+    user_reviews = filter_xs_reviews(user_reviews_raw, viewer["email"] if viewer else None, is_admin_viewer, None)
 
     all_user_reports = (
         supabase_admin.table("reports")
-        .select("*, entities(id, category, identifier, display_name, creator_email)")
+        .select("*, entities(id, category, identifier, display_name, creator_email, is_xs)")
         .eq("reporter_email", prof["email"])
         .order("created_at", desc=True)
         .limit(30)
         .execute()
     ).data or []
-    followup_reports = [r for r in all_user_reports if (r.get("entities") or {}).get("creator_email") != prof["email"]]
+    followup_reports_raw = [r for r in all_user_reports if (r.get("entities") or {}).get("creator_email") != prof["email"]]
+    followup_reports = filter_xs_reports(followup_reports_raw, viewer["email"] if viewer else None, is_admin_viewer)
 
     return templates.TemplateResponse(
         "profile.html",
@@ -999,7 +1142,7 @@ async def notifications_page(request: Request):
     )
 
 
-# -------------------- 9. ADMIN PANEL (admin@gmail.com ONLY) --------------------
+# -------------------- 9. ADMIN PANEL & XS ENGINE (admin@gmail.com ONLY) --------------------
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_panel(request: Request):
     user = get_current_user(request)
@@ -1009,7 +1152,7 @@ async def admin_panel(request: Request):
     imgbb_keys = supabase_admin.table("imgbb_keys").select("*").order("id", desc=False).execute().data or []
     recent_reports = (
         supabase_admin.table("reports")
-        .select("*, entities(id, identifier, category, status)")
+        .select("*, entities(id, identifier, category, status, is_xs)")
         .order("created_at", desc=True)
         .limit(30)
         .execute()
@@ -1103,3 +1246,64 @@ async def admin_update_profile_badges(
         "is_volunteer": is_volunteer == "on",
     }).eq("id", profile_id).execute()
     return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/xs/{entity_id}/toggle")
+async def admin_toggle_xs(
+    request: Request,
+    entity_id: int,
+    xs_boost_score: int = Form(95),
+    xs_boost_upvotes: int = Form(45),
+):
+    require_admin(request)
+    ent = supabase_admin.table("entities").select("is_xs").eq("id", entity_id).single().execute().data
+    new_state = not bool(ent.get("is_xs", False))
+    supabase_admin.table("entities").update({
+        "is_xs": new_state,
+        "xs_boost_score": max(50, min(100, xs_boost_score)),
+        "xs_boost_upvotes": max(0, xs_boost_upvotes),
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/xs/{entity_id}/ghost-review")
+async def admin_create_ghost_review(
+    request: Request,
+    entity_id: int,
+    author_name: str = Form(...),
+    comment: str = Form(...),
+    rating_type: str = Form("trust"),
+):
+    require_admin(request)
+    clean_name = author_name.strip()
+    ghost_uid = generate_unique_uid()
+    ghost_email = f"user_{ghost_uid}@openproof.site"
+
+    avatars = [
+        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+        "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150",
+        "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150",
+        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
+    ]
+
+    # সঠিক UUID ব্যবহার করে অথেনটিক প্রোফাইল তৈরি
+    supabase_admin.table("profiles").insert({
+        "id": str(uuid.uuid4()),
+        "uid": ghost_uid,
+        "email": ghost_email,
+        "full_name": clean_name,
+        "avatar_url": random.choice(avatars),
+        "bio": "সচেতন ইন্টারনেট ব্যবহারকারী ও নিয়মিত ক্রেতা।",
+        "email_verified": True,
+        "is_verified": False,
+    }).execute()
+
+    supabase_admin.table("reviews").insert({
+        "entity_id": entity_id,
+        "user_email": ghost_email,
+        "rating_type": rating_type if rating_type in ("trust", "scam") else "trust",
+        "comment": comment.strip(),
+        "is_ghost": True,
+    }).execute()
+
+    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
