@@ -23,7 +23,8 @@
           },
           boxShadow: {
             card: '0 4px 20px -2px rgba(15, 23, 42, 0.04)',
-            pill: '0 8px 18px -4px rgba(37, 99, 235, 0.35)'
+            pill: '0 8px 18px -4px rgba(37, 99, 235, 0.35)',
+            navfloat: '0 10px 30px -5px rgba(15, 23, 42, 0.12)'
           }
         }
       }
@@ -52,9 +53,9 @@
 
   <!-- Desktop Sidebar -->
   <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
-    <!-- Direct Logo Only (No Text) -->
+    <!-- Direct Logo Only -->
     <a href="/" class="h-16 flex items-center px-6 border-b border-slate-100">
-      <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
+      <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
            alt="OpenProof"
            class="h-10 w-auto object-contain" />
     </a>
@@ -105,13 +106,13 @@
   </aside>
 
   <!-- Main Content Wrapper -->
-  <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-20 md:pb-0 bg-coldwhite">
+  <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-24 md:pb-0 bg-coldwhite">
 
     <!-- Top Header Bar -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <!-- Mobile Direct Logo Only -->
       <a href="/" class="md:hidden flex items-center shrink-0">
-        <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
+        <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
              alt="OpenProof"
              class="h-8 w-auto object-contain" />
       </a>
@@ -125,26 +126,30 @@
       </form>
 
       <!-- Right Controls -->
-      <div class="flex items-center gap-3 ml-auto">
-        <a href="/reports" class="relative w-9 h-9 rounded-full bg-coldwhite hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 transition" title="সাম্প্রতিক স্ক্যাম সতর্কতা">
-          <i class="fa-regular fa-bell text-base"></i>
-          <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
-        </a>
-
+      <div class="flex items-center gap-2.5 ml-auto">
         {% if user %}
-        <div class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-coldwhite border border-slate-200/80">
-          <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase">
-            {{ user.email[0] }}
-          </div>
-          <span class="text-xs font-semibold text-navy hidden sm:inline max-w-[110px] truncate">{{ user.email.split('@')[0] }}</span>
-          <a href="/logout" class="text-slate-400 hover:text-red-500 text-xs ml-1" title="লগআউট">
-            <i class="fa-solid fa-right-from-bracket"></i>
+          <!-- Notification Bell (শুধুমাত্র লগইন থাকলে দেখাবে) -->
+          <a href="/reports" class="relative w-9 h-9 rounded-full bg-coldwhite hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 transition" title="সাম্প্রতিক স্ক্যাম সতর্কতা">
+            <i class="fa-regular fa-bell text-base"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
           </a>
-        </div>
+
+          <!-- User Profile Pill (Logout আইকন ছাড়া) -->
+          <a href="{{ '/admin' if user.is_admin else '/' }}"
+             class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-coldwhite border border-slate-200/80 hover:border-royal/40 transition">
+            <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase">
+              {{ user.email[0] }}
+            </div>
+            <span class="text-xs font-semibold text-navy hidden sm:inline max-w-[110px] truncate">{{ user.name or user.email.split('@')[0] }}</span>
+          </a>
         {% else %}
-        <a href="/login" class="px-4 py-2 rounded-xl bg-royal hover:bg-royal-dark text-white text-xs font-semibold transition shadow-sm">
-          লগইন / যোগ দিন
-        </a>
+          <!-- লগইন না থাকলে: Notification Hide + শুধুমাত্র Account Icon -->
+          <a href="/login"
+             title="লগইন / অ্যাকাউন্ট তৈরি করুন"
+             aria-label="Account"
+             class="w-10 h-10 rounded-full bg-royal-light hover:bg-royal text-royal hover:text-white border border-blue-200/70 flex items-center justify-center transition shadow-2xs">
+            <i class="fa-regular fa-user text-base"></i>
+          </a>
         {% endif %}
       </div>
     </header>
@@ -156,10 +161,9 @@
     <!-- Footer (Direct Logo Only + Clean Cold White Multi-Column) -->
     <footer class="bg-white border-t border-slate-200/80 mt-10">
       <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-        <!-- Brand Info (Direct Logo Only) -->
         <div>
           <a href="/" class="inline-block mb-3">
-            <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
+            <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
                  alt="OpenProof"
                  class="h-9 w-auto object-contain" />
           </a>
@@ -171,7 +175,6 @@
           </span>
         </div>
 
-        <!-- যাচাই ক্যাটাগরি -->
         <div>
           <h4 class="font-bold text-sm text-navy mb-3">যাচাই ক্যাটাগরি</h4>
           <ul class="space-y-2 text-xs text-slate-500">
@@ -183,7 +186,6 @@
           </ul>
         </div>
 
-        <!-- গুরুত্বপূর্ণ পেজ -->
         <div>
           <h4 class="font-bold text-sm text-navy mb-3">গুরুত্বপূর্ণ লিংক</h4>
           <ul class="space-y-2 text-xs text-slate-500">
@@ -195,7 +197,6 @@
           </ul>
         </div>
 
-        <!-- নিরাপত্তা ও নীতিমালা -->
         <div>
           <h4 class="font-bold text-sm text-navy mb-3">নিরাপত্তা ও নীতিমালা</h4>
           <p class="text-xs text-slate-500 leading-relaxed mb-3">
@@ -207,7 +208,6 @@
         </div>
       </div>
 
-      <!-- Bottom Copyright Bar -->
       <div class="border-t border-slate-100 bg-coldwhite px-6 py-4">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
           <p>&copy; ২০২৫ <strong class="text-navy">OpenProof</strong> — সর্বস্বত্ব সংরক্ষিত।</p>
@@ -221,22 +221,37 @@
     </footer>
   </div>
 
-  <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-5 text-[11px] font-medium">
-    <a href="/" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'home' else 'text-slate-500' }}">
-      <i class="fa-solid fa-house text-base mb-0.5"></i><span>হোম</span>
+  <!-- সুন্দর Floating App-Style Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-3 inset-x-3 z-30 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-navfloat px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/"
+       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav == 'home' else 'text-slate-500 hover:text-navy' }}">
+      <i class="fa-solid fa-house text-[15px] mb-0.5"></i>
+      <span class="text-[10.5px] leading-none">হোম</span>
     </a>
-    <a href="/search" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav in ('search','websites','telegram','payments') else 'text-slate-500' }}">
-      <i class="fa-solid fa-magnifying-glass text-base mb-0.5"></i><span>যাচাই</span>
+
+    <a href="/search"
+       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav in ('search','websites','telegram','payments') else 'text-slate-500 hover:text-navy' }}">
+      <i class="fa-solid fa-magnifying-glass text-[15px] mb-0.5"></i>
+      <span class="text-[10.5px] leading-none">যাচাই</span>
     </a>
-    <a href="/reports" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'reports' else 'text-slate-500' }}">
-      <i class="fa-solid fa-flag text-base mb-0.5"></i><span>রিপোর্ট</span>
+
+    <!-- Center Highlighted Report Button -->
+    <a href="/reports"
+       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'nav-active-pill font-bold' if active_nav == 'reports' else 'bg-red-50 text-red-600 font-semibold hover:bg-red-100/70' }}">
+      <i class="fa-solid fa-flag text-[15px] mb-0.5"></i>
+      <span class="text-[10.5px] leading-none">রিপোর্ট</span>
     </a>
-    <a href="/trusted" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'trusted' else 'text-slate-500' }}">
-      <i class="fa-solid fa-trophy text-base mb-0.5"></i><span>বিশ্বস্ত</span>
+
+    <a href="/trusted"
+       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav == 'trusted' else 'text-slate-500 hover:text-navy' }}">
+      <i class="fa-solid fa-trophy text-[15px] mb-0.5"></i>
+      <span class="text-[10.5px] leading-none">বিশ্বস্ত</span>
     </a>
-    <a href="/community" class="flex flex-col items-center py-2 {{ 'text-royal' if active_nav == 'community' else 'text-slate-500' }}">
-      <i class="fa-solid fa-comments text-base mb-0.5"></i><span>রিভিউ</span>
+
+    <a href="/community"
+       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav == 'community' else 'text-slate-500 hover:text-navy' }}">
+      <i class="fa-solid fa-comments text-[15px] mb-0.5"></i>
+      <span class="text-[10.5px] leading-none">রিভিউ</span>
     </a>
   </nav>
 
