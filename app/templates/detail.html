@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}{{ entity.display_name }} ({{ entity.identifier }}) — OpenProof{% endblock %}
+{% block content %}
+
+{% set score = entity.trust_score %}
+{% set dash_offset = 251.2 - (251.2 * score / 100) %}
+{% set score_color = '#10B981' if score >= 70 else ('#EF4444' if score < 35 else '#F59E0B') %}
+
+<div class="max-w-5xl mx-auto space-y-6 pb-8">
+
+  <!-- Back Bar -->
+  <div class="flex items-center justify-between px-1">
+    <a href="javascript:history.back()" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-navy transition">
+      <i class="fa-solid fa-arrow-left"></i> ফিরে যান
+    </a>
+    <button type="button" onclick="copyText('{{ entity.identifier }}', this)"
+            class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:border-royal hover:text-royal transition inline-flex items-center gap-1.5 shadow-2xs">
+      <i class="fa-regular fa-copy"></i> <span>কপি করুন</span>
+    </button>
+  </div>
+
+  <!-- Main Entity Header Card -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-royal-light text-royal uppercase">
+            {{ categories.get(entity.category, entity.category) }}
+          </span>
+
+          {% if entity.status == 'trusted' %}
+            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-tealtrust-light text-tealtrust inline-flex items-center gap-1">
+              <i class="fa-solid fa-circle-check"></i> বিশ্বস্ত (Trusted)
+            </span>
+          {% elif entity.status == 'scam' %}
+            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-red-50 text-red-600 inline-flex items-center gap-1">
+              <i class="fa-solid fa-triangle-exclamation"></i> স্ক্যাম সতর্কতা (Scam Alert)
+            </span>
+          {% elif entity.status == 'caution' %}
+            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-600 inline-flex items-center gap-1">
+              <i class="fa-solid fa-circle-exclamation"></i> সতর্ক থাকুন (Caution)
+            </span>
+          {% else %}
+            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
+              যাচাই চলমান (Unverified)
+            </span>
+          {% endif %}
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy break-words">
+          {{ entity.display_name }}
+        </h1>
+        <p class="text-sm text-slate-500 font-medium break-all mt-1">
+          {{ entity.identifier }}
+        </p>
+
+        {% if entity.description %}
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3 max-w-2xl whitespace-pre-line break-words">
+          {{ entity.description }}
+        </p>
+        {% endif %}
+      </div>
+
+      <!-- Radial Trust Score Gauge -->
+      <div class="bg-coldwhite border border-slate-200/70 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shrink-0 self-start sm:self-center">
+        <div class="relative w-24 h-24 flex items-center justify-center">
+          <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#E2E8F0" stroke-width="9" />
+            <circle cx="50" cy="50" r="40" fill="none" stroke="{{ score_color }}" stroke-width="9"
+                    stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="{{ dash_offset }}" />
+          </svg>
+          <div class="absolute text-center">
+            <span class="text-2xl font-extrabold text-navy block leading-none">{{ score }}</span>
+            <span class="text-[10px] text-slate-400 font-bold">/100</span>
+          </div>
+        </div>
+        <div class="text-xs space-y-1">
+          <p class="font-bold text-navy">Trust Score</p>
+          <p class="text-slate-500">রিপোর্ট: <strong class="text-red-500">{{ entity.report_count }}</strong></p>
+          <p class="text-slate-500">আপভোট: <strong class="text-tealtrust">{{ entity.upvotes }}</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Community Voting & Action Bar -->
+    <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        {% if user %}
+        <form action="/api/entities/{{ entity.id }}/vote" method="POST">
+          <input type="hidden" name="vote_type" value="up" />
+          <button type="submit"
+                  class="px-4 py-2 rounded-full bg-tealtrust-light hover:bg-emerald-100 text-tealtrust border border-emerald-200/70 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-thumbs-up"></i>
+            <span>বিশ্বাসযোগ্য ({{ entity.upvotes }})</span>
+          </button>
+        </form>
+        <form action="/api/entities/{{ entity.id }}/vote" method="POST">
+          <input type="hidden" name="vote_type" value="down" />
+          <button type="submit"
+                  class="px-4 py-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/70 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-thumbs-down"></i>
+            <span>সন্দেহজনক ({{ entity.downvotes }})</span>
+          </button>
+        </form>
+        {% else %}
+        <a href="/login"
+           class="px-4 py-2 rounded-full bg-coldwhite border border-slate-200 text-slate-600 hover:text-royal hover:border-royal text-xs font-bold transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-thumbs-up"></i> ভোট দিতে লগইন করুন
+        </a>
+        {% endif %}
+      </div>
+
+      <a href="/reports"
+         class="px-4 py-2 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-pill transition inline-flex items-center gap-1.5">
+        <i class="fa-solid fa-flag"></i> ফলো-আপ রিপোর্ট দিন
+      </a>
+    </div>
+  </section>
+
+  <!-- 2-Column Details Grid: Scam Reports | Reviews & Comments -->
+  <div class="grid lg:grid-cols-12 gap-5">
+
+    <!-- Left: Scam Reports (5 cols) -->
+    <section class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-red-500"></i> স্ক্যাম রিপোর্ট
+        </h2>
+        <span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 text-xs font-bold">
+          {{ reports|length }}টি
+        </span>
+      </div>
+
+      {% if reports %}
+      <div class="space-y-3.5">
+        {% for r in reports %}
+        <article class="p-4 rounded-2xl bg-coldwhite border border-slate-200/70">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] mb-2">
+            <span class="font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-md">{{ r.scam_type }}</span>
+            {% if r.amount_lost and r.amount_lost > 0 %}
+            <span class="font-extrabold text-navy">ক্ষতি: ৳{{ r.amount_lost|int }}</span>
+            {% endif %}
+          </div>
+
+          <h3 class="font-bold text-navy text-sm mb-1">{{ r.title }}</h3>
+          <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line break-words">{{ r.description }}</p>
+
+          {% if r.proof_image_url %}
+          <a href="{{ r.proof_image_url }}" target="_blank" class="block mt-3 group relative overflow-hidden rounded-xl border border-slate-200">
+            <img src="{{ r.proof_image_url }}" alt="Scam Proof" class="max-h-52 w-full object-cover group-hover:scale-[1.02] transition duration-300" />
+            <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-full bg-navy/80 text-white text-[10px] font-bold">
+              <i class="fa-solid fa-image mr-1"></i> বড় করে দেখুন
+            </span>
+          </a>
+          {% endif %}
+
+          <!-- Reporter Profile Link -->
+          <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
+            {% if r.author_profile %}
+            <a href="/u/{{ r.author_profile.username or r.author_profile.uid }}" class="flex items-center gap-2 group min-w-0">
+              <div class="w-6 h-6 rounded-full bg-navy text-white text-[10px] font-bold flex items-center justify-center overflow-hidden shrink-0">
+                {% if r.author_profile.avatar_url %}
+                  <img src="{{ r.author_profile.avatar_url }}" alt="{{ r.author_profile.full_name }}" class="w-full h-full object-cover" />
+                {% else %}
+                  {{ r.author_profile.full_name[0]|upper }}
+                {% endif %}
+              </div>
+              <span class="font-bold text-navy group-hover:text-royal truncate inline-flex items-center gap-1">
+                {{ r.author_profile.full_name }}
+                {% if r.author_profile.is_verified %}
+                <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
+                     alt="Verified" class="w-3.5 h-3.5 object-contain" />
+                {% endif %}
+              </span>
+            </a>
+            {% else %}
+            <span class="text-slate-400">কমিউনিটি সদস্য</span>
+            {% endif %}
+            <span class="text-slate-400 shrink-0">{{ r.created_at[:10] if r.created_at else '' }}</span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="py-10 text-center bg-coldwhite rounded-2xl border border-dashed border-slate-200">
+        <div class="w-11 h-11 mx-auto mb-2 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <p class="text-xs font-bold text-navy">কোনো স্ক্যাম রিপোর্ট নেই</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">এখন পর্যন্ত এই প্রোফাইলের বিরুদ্ধে কোনো অভিযোগ জমা পড়েনি।</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Right: Community Reviews & Comments (6 cols) -->
+    <section class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-2">
+          <i class="fa-solid fa-comments text-royal"></i> রিভিউ ও মন্তব্য
+        </h2>
+        <span class="px-2.5 py-0.5 rounded-full bg-royal-light text-royal text-xs font-bold">
+          {{ reviews|length }}টি
+        </span>
+      </div>
+
+      {% if user %}
+      <form action="/api/entities/{{ entity.id }}/review" method="POST" class="mb-5 p-4 rounded-2xl bg-coldwhite border border-slate-200/80 space-y-2.5">
+        <div class="flex gap-2">
+          <label class="flex-1 cursor-pointer">
+            <input type="radio" name="rating_type" value="trust" checked class="sr-only peer" />
+            <div class="py-2 text-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 peer-checked:bg-tealtrust-light peer-checked:text-tealtrust peer-checked:border-emerald-300 transition">
+              <i class="fa-solid fa-circle-check mr-1"></i> Trusted অভিজ্ঞতা
+            </div>
+          </label>
+          <label class="flex-1 cursor-pointer">
+            <input type="radio" name="rating_type" value="scam" class="sr-only peer" />
+            <div class="py-2 text-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-500 peer-checked:bg-red-50 peer-checked:text-red-600 peer-checked:border-red-300 transition">
+              <i class="fa-solid fa-triangle-exclamation mr-1"></i> Scam সতর্কতা
+            </div>
+          </label>
+        </div>
+
+        <textarea name="comment" required rows="2" placeholder="আপনার বাস্তব অভিজ্ঞতা বা মতামত লিখুন..."
+                  class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-navy focus:outline-none focus:border-royal transition"></textarea>
+
+        <div class="flex justify-end">
+          <button type="submit"
+                  class="px-5 py-2 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-sm transition">
+            মন্তব্য প্রকাশ করুন
+          </button>
+        </div>
+      </form>
+      {% else %}
+      <div class="mb-5 p-3.5 rounded-2xl bg-coldwhite border border-slate-200/80 text-center text-xs text-slate-500">
+        মতামত বা রিভিউ দিতে <a href="/login" class="text-royal font-bold hover:underline">লগইন করুন</a>।
+      </div>
+      {% endif %}
+
+      <div class="space-y-3">
+        {% for rev in reviews %}
+        <article class="p-4 rounded-2xl border border-slate-200/70 bg-coldwhite/60">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            {% if rev.author_profile %}
+            <a href="/u/{{ rev.author_profile.username or rev.author_profile.uid }}" class="flex items-center gap-2 group min-w-0">
+              <div class="w-7 h-7 rounded-full bg-navy text-white text-[11px] font-bold flex items-center justify-center overflow-hidden shrink-0">
+                {% if rev.author_profile.avatar_url %}
+                  <img src="{{ rev.author_profile.avatar_url }}" alt="{{ rev.author_profile.full_name }}" class="w-full h-full object-cover" />
+                {% else %}
+                  {{ rev.author_profile.full_name[0]|upper }}
+                {% endif %}
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-navy group-hover:text-royal truncate inline-flex items-center gap-1">
+                  {{ rev.author_profile.full_name }}
+                  {% if rev.author_profile.is_verified %}
+                  <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
+                       alt="Verified" class="w-3.5 h-3.5 object-contain" />
+                  {% endif %}
+                </p>
+              </div>
+            </a>
+            {% else %}
+            <span class="text-xs font-bold text-navy">{{ rev.user_email.split('@')[0] }}***</span>
+            {% endif %}
+
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ 'bg-tealtrust-light text-tealtrust' if rev.rating_type == 'trust' else 'bg-red-50 text-red-600' }}">
+              {{ 'Trusted' if rev.rating_type == 'trust' else 'Scam' }}
+            </span>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">
+            {{ rev.comment }}
+          </p>
+          <p class="text-[10.5px] text-slate-400 mt-2">{{ rev.created_at[:10] if rev.created_at else '' }}</p>
+        </article>
+        {% else %}
+        <div class="py-10 text-center bg-coldwhite rounded-2xl border border-dashed border-slate-200">
+          <div class="w-11 h-11 mx-auto mb-2 rounded-xl bg-white border border-slate-200 text-slate-400 flex items-center justify-center">
+            <i class="fa-solid fa-comments"></i>
+          </div>
+          <p class="text-xs font-bold text-navy">এখনো কোনো রিভিউ নেই</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">প্রথম ব্যক্তি হিসেবে আপনার অভিজ্ঞতা শেয়ার করুন।</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+  </div>
+
+</div>
+
+<script>
+  function copyText(text, btn) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const old = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check text-tealtrust"></i> <span>কপি হয়েছে</span>';
+      setTimeout(() => { btn.innerHTML = old; }, 1600);
+    });
+  }
+</script>
+
+{% endblock %}
