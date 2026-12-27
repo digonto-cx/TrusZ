@@ -54,14 +54,14 @@
   <section class="space-y-3.5" id="communityFeed">
     {% for rev in reviews %}
     <article data-type="{{ rev.rating_type }}"
-             class="comm-card bg-white rounded-2xl border border-slate-200/80 shadow-card p-5 hover:border-royal/40 transition">
+             class="comm-card bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 hover:border-royal/40 transition">
 
-      <!-- Author Row + Rating Badge -->
-      <div class="flex items-center justify-between gap-3 mb-3">
+      <!-- Author Row + Image Badges + Rating Badge -->
+      <div class="flex items-start justify-between gap-3 mb-3">
         {% if rev.author_profile %}
         <a href="/u/{{ rev.author_profile.username or rev.author_profile.uid }}"
            class="flex items-center gap-2.5 min-w-0 group">
-          <div class="w-9 h-9 rounded-full bg-navy text-white text-xs font-extrabold flex items-center justify-center overflow-hidden shrink-0">
+          <div class="w-9 h-9 rounded-full bg-navy text-white text-xs font-extrabold flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-slate-100">
             {% if rev.author_profile.avatar_url %}
               <img src="{{ rev.author_profile.avatar_url }}" alt="{{ rev.author_profile.full_name }}" class="w-full h-full object-cover" />
             {% else %}
@@ -69,14 +69,26 @@
             {% endif %}
           </div>
           <div class="min-w-0">
-            <p class="text-xs sm:text-sm font-bold text-navy group-hover:text-royal truncate flex items-center gap-1">
-              <span>{{ rev.author_profile.full_name }}</span>
-              {% if rev.author_profile.is_verified %}
-              <span class="w-3.5 h-3.5 rounded-full bg-emerald-400 text-white inline-flex items-center justify-center text-[8px]">
-                <i class="fa-solid fa-check"></i>
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-xs sm:text-sm font-bold text-navy group-hover:text-royal truncate">
+                {{ rev.author_profile.full_name }}
               </span>
+
+              {% if rev.author_profile.is_verified %}
+              <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
+                   alt="Verified" title="Verified Member" class="w-4 h-4 object-contain shrink-0" />
               {% endif %}
-            </p>
+
+              {% if rev.author_profile.is_admin %}
+              <img src="https://i.ibb.co.com/sdqy9Gmj/Add-Text-12-27-04-40-53.png"
+                   alt="Admin" title="Administrator" class="h-4 w-auto object-contain shrink-0" />
+              {% endif %}
+
+              {% if rev.author_profile.is_volunteer %}
+              <img src="https://i.ibb.co.com/WWJHBtkP/file-00000000eb2c92118b12b7fbb26c7488.png"
+                   alt="Volunteer" title="Volunteer" class="h-4 w-auto object-contain shrink-0" />
+              {% endif %}
+            </div>
             <p class="text-[11px] text-slate-400">
               @{{ rev.author_profile.username or rev.author_profile.uid }} • {{ rev.created_at[:10] if rev.created_at else '' }}
             </p>
@@ -113,7 +125,7 @@
       <!-- Target Entity Reference Box -->
       {% if rev.entities %}
       <a href="/search/{{ rev.entities.id }}"
-         class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-coldwhite border border-slate-200/70 hover:border-royal/40 transition group">
+         class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-coldwhite border border-slate-200/70 hover:border-royal/40 transition group">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-royal uppercase shrink-0">
             {{ rev.entities.category }}
