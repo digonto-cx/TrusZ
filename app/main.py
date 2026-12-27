@@ -1,4 +1,6 @@
 import math
+import random
+import re
 from typing import Optional
 from urllib.parse import urlencode
 
@@ -36,6 +38,55 @@ def base_context(request: Request, active_nav: str = "home", **kwargs):
         "categories": VALID_CATEGORIES,
         **kwargs,
     }
+
+
+# -------------------- PROFILE & TRUST HELPERS --------------------
+def generate_unique_uid() -> str:
+    for _ in range(10):
+        candidate = str(random.randint(1000000, 9999999))
+        exists = supabase_admin.table("profiles").select("id").eq("uid", candidate).execute().data
+        if not exists:
+            return candidate
+    return str(random.randint(1000000, 9999999))
+
+
+def ensure_profile_uid(email: str):
+    res = supabase_admin.table("profiles").select("*").eq("email", email.lower()).execute().data
+    if not res:
+        return None
+    prof = res[0]
+    if not prof.get("uid"):
+        new_uid = generate_unique_uid()
+        supabase_admin.table("profiles").update({"uid": new_uid}).eq("id", prof["id"]).execute()
+        prof["uid"] = new_uid
+    return prof
+
+
+def get_profile_by_handle(handle: str):
+    clean = handle.strip().lstrip("@").lower()
+    if clean.isdigit() and len(clean) == 7:
+        res = supabase_admin.table("profiles").select("*").eq("uid", clean).execute().data
+        if res:
+            return res[0]
+    res = supabase_admin.table("profiles").select("*").ilike("username", clean).execute().data
+    return res[0] if res else None
+
+
+def attach_author_profiles(items: list, email_field: str = "reporter_email"):
+    emails = list({item.get(email_field) for item in items if item.get(email_field)})
+    profile_map = {}
+    if emails:
+        profs = (
+            supabase_admin.table("profiles")
+            .select("email, uid, username, full_name, avatar_url, is_verified")
+            .in_("email", emails)
+            .execute()
+        ).data or []
+        for p in profs:
+            profile_map[p["email"]] = p
+    for item in items:
+        item["author_profile"] = profile_map.get(item.get(email_field))
+    return items
 
 
 def recalculate_entity_trust(entity_id: int):
@@ -194,6 +245,9 @@ async def entity_detail(request: Request, entity_id: int):
         .execute()
     ).data or []
 
+    attach_author_profiles(reviews, "user_email")
+    attach_author_profiles(reports, "reporter_email")
+
     return templates.TemplateResponse(
         "detail.html",
         base_context(
@@ -283,13 +337,14 @@ async def reports_page(request: Request, page: int = 1):
     )
     total = res.count or 0
     total_pages = max(1, math.ceil(total / per_page))
+    reports = attach_author_profiles(res.data or [], "reporter_email")
 
     return templates.TemplateResponse(
         "reports.html",
         base_context(
             request,
             active_nav="reports",
-            reports=res.data or [],
+            reports=reports,
             page=page,
             total_pages=total_pages,
             has_prev=page > 1,
@@ -318,7 +373,6 @@ async def create_report(
     if not norm_id:
         raise HTTPException(status_code=400, detail="সঠিক তথ্য দিন")
 
-    # ImgBB Load Balancer দিয়ে প্রমাণ আপলোড
     proof_url = None
     if proof_image and proof_image.filename:
         proof_url = await upload_image_load_balanced(proof_image)
@@ -340,6 +394,7 @@ async def create_report(
             "category": category,
             "identifier": norm_id,
             "display_name": display_name.strip() or norm_id,
+            "creator_email": user["email"],
             "report_count": 1,
             "trust_score": 40,
             "status": "caution",
@@ -377,6 +432,7 @@ async def community_page(request: Request):
         .limit(30)
         .execute()
     ).data or []
+    attach_author_profiles(reviews, "user_email")
     return templates.TemplateResponse("community.html", base_context(request, active_nav="community", reviews=reviews))
 
 
@@ -393,12 +449,18 @@ async def about_page(request: Request):
 # -------------------- 6. AUTHENTICATION (Email/Pass + Brevo 290/day + Direct Google OAuth) --------------------
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    return templates.TemplateResponse("auth.html", base_context(request, active_nav="auth", mode="login"))
+    return templates.TemplateResponse(
+        "auth.html",
+        base_context(request, active_nav="auth", mode="login", email_signup_enabled=settings.EMAIL_SIGNUP_ENABLED),
+    )
 
 
 @app.get("/register", response_class=HTMLResponse)
 async def register_page(request: Request):
-    return templates.TemplateResponse("auth.html", base_context(request, active_nav="auth", mode="register"))
+    return templates.TemplateResponse(
+        "auth.html",
+        base_context(request, active_nav="auth", mode="register", email_signup_enabled=settings.EMAIL_SIGNUP_ENABLED),
+    )
 
 
 @app.post("/auth/login")
@@ -407,6 +469,19 @@ async def login_submit(request: Request, email: str = Form(...), password: str =
     try:
         res = supabase_auth.auth.sign_in_with_password({"email": clean_email, "password": password})
         full_name = (res.user.user_metadata or {}).get("full_name", clean_email.split("@")[0])
+
+        # Ensure profile row + 7-digit UID exists
+        prof = ensure_profile_uid(clean_email)
+        if not prof:
+            supabase_admin.table("profiles").insert({
+                "id": str(res.user.id),
+                "uid": generate_unique_uid(),
+                "email": clean_email,
+                "full_name": full_name,
+                "provider": "email",
+                "email_verified": True,
+            }).execute()
+
         token = create_session_token(res.user.email, res.user.id, full_name)
         resp = RedirectResponse(
             url="/admin" if res.user.email.lower() == settings.ADMIN_EMAIL.lower() else "/",
@@ -422,7 +497,7 @@ async def login_submit(request: Request, email: str = Form(...), password: str =
             msg = "ইমেইল বা পাসওয়ার্ড সঠিক নয়।"
         return templates.TemplateResponse(
             "auth.html",
-            base_context(request, mode="login", error=msg),
+            base_context(request, mode="login", email_signup_enabled=settings.EMAIL_SIGNUP_ENABLED, error=msg),
             status_code=400,
         )
 
@@ -434,23 +509,35 @@ async def register_submit(
     email: str = Form(...),
     password: str = Form(...),
 ):
+    if not settings.EMAIL_SIGNUP_ENABLED:
+        return templates.TemplateResponse(
+            "auth.html",
+            base_context(
+                request,
+                mode="register",
+                email_signup_enabled=False,
+                error="ইমেইল ও পাসওয়ার্ড দিয়ে নতুন সাইনআপ বর্তমানে সাময়িকভাবে বন্ধ আছে। অনুগ্রহ করে 'Continue with Google' ব্যবহার করুন।",
+            ),
+            status_code=403,
+        )
+
     clean_email = email.lower().strip()
     clean_name = full_name.strip()
 
     if len(password) < 6:
         return templates.TemplateResponse(
             "auth.html",
-            base_context(request, mode="register", error="পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"),
+            base_context(request, mode="register", email_signup_enabled=True, error="পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"),
             status_code=400,
         )
 
-    # প্রতিদিন ২৯০টি ইমেইল লিমিট চেক (ফ্রন্টএন্ডে সংখ্যা দেখাবে না)
     if get_today_email_count() >= settings.BREVO_DAILY_LIMIT:
         return templates.TemplateResponse(
             "auth.html",
             base_context(
                 request,
                 mode="register",
+                email_signup_enabled=True,
                 limit_reached=True,
                 error="দুঃখিত! আজকের ইমেইল সাইনআপ সেবা সাময়িকভাবে পূর্ণ হয়েছে। অনুগ্রহ করে নিচের 'Continue with Google' বাটনে ক্লিক করে লগইন/সাইনআপ করুন।",
             ),
@@ -462,7 +549,7 @@ async def register_submit(
         if existing[0]["email_verified"]:
             return templates.TemplateResponse(
                 "auth.html",
-                base_context(request, mode="login", error="এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।"),
+                base_context(request, mode="login", email_signup_enabled=True, error="এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।"),
                 status_code=400,
             )
         user_id = existing[0]["id"]
@@ -477,6 +564,7 @@ async def register_submit(
             user_id = str(created.user.id)
             supabase_admin.table("profiles").insert({
                 "id": user_id,
+                "uid": generate_unique_uid(),
                 "email": clean_email,
                 "full_name": clean_name,
                 "provider": "email",
@@ -485,7 +573,7 @@ async def register_submit(
         except Exception as exc:
             return templates.TemplateResponse(
                 "auth.html",
-                base_context(request, mode="register", error=f"অ্যাকাউন্ট তৈরি করা যায়নি: {exc}"),
+                base_context(request, mode="register", email_signup_enabled=True, error=f"অ্যাকাউন্ট তৈরি করা যায়নি: {exc}"),
                 status_code=400,
             )
 
@@ -500,6 +588,7 @@ async def register_submit(
             base_context(
                 request,
                 mode="register",
+                email_signup_enabled=True,
                 limit_reached=is_limit,
                 error="আজকের ইমেইল সাইনআপ লিমিট শেষ হয়েছে। অনুগ্রহ করে 'Continue with Google' দিয়ে লগইন করুন।" if is_limit else status_msg,
             ),
@@ -518,7 +607,7 @@ async def verify_email_link(request: Request, token: str):
     if not data:
         return templates.TemplateResponse(
             "auth.html",
-            base_context(request, mode="login", error="ভেরিফিকেশন লিংকটির মেয়াদ শেষ বা অবৈধ। আবার চেষ্টা করুন।"),
+            base_context(request, mode="login", email_signup_enabled=settings.EMAIL_SIGNUP_ENABLED, error="ভেরিফিকেশন লিংকটির মেয়াদ শেষ বা অবৈধ। আবার চেষ্টা করুন।"),
             status_code=400,
         )
 
@@ -581,12 +670,15 @@ async def google_callback(request: Request, code: Optional[str] = None, error: O
 
     email = (g_user.get("email") or "").lower().strip()
     name = g_user.get("name") or email.split("@")[0]
+    picture = g_user.get("picture") or ""
     if not email:
         return RedirectResponse(url="/login", status_code=303)
 
     existing = supabase_admin.table("profiles").select("*").eq("email", email).execute().data
     if existing:
         user_id = existing[0]["id"]
+        if not existing[0].get("uid"):
+            ensure_profile_uid(email)
         if not existing[0]["email_verified"]:
             supabase_admin.auth.admin.update_user_by_id(user_id, {"email_confirm": True})
             supabase_admin.table("profiles").update({"email_verified": True}).eq("id", user_id).execute()
@@ -599,8 +691,10 @@ async def google_callback(request: Request, code: Optional[str] = None, error: O
         user_id = str(created.user.id)
         supabase_admin.table("profiles").insert({
             "id": user_id,
+            "uid": generate_unique_uid(),
             "email": email,
             "full_name": name,
+            "avatar_url": picture,
             "provider": "google",
             "email_verified": True,
         }).execute()
@@ -621,7 +715,199 @@ async def logout():
     return resp
 
 
-# -------------------- 7. ADMIN PANEL (admin@gmail.com ONLY) --------------------
+# -------------------- 7. USER PROFILE SYSTEM (/profile & /u/<username_or_uid>) --------------------
+@app.get("/profile")
+async def my_profile_redirect(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    prof = ensure_profile_uid(user["email"])
+    if not prof:
+        return RedirectResponse(url="/", status_code=303)
+    handle = prof.get("username") or prof.get("uid")
+    return RedirectResponse(url=f"/u/{handle}", status_code=303)
+
+
+@app.get("/profile/edit", response_class=HTMLResponse)
+async def edit_profile_page(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    prof = ensure_profile_uid(user["email"])
+    return templates.TemplateResponse(
+        "profile_edit.html",
+        base_context(request, active_nav="profile", profile=prof),
+    )
+
+
+@app.post("/profile/edit")
+async def edit_profile_submit(
+    request: Request,
+    full_name: str = Form(...),
+    username: str = Form(""),
+    bio: str = Form(""),
+    is_private: Optional[str] = Form(None),
+    avatar_file: Optional[UploadFile] = File(None),
+    cover_file: Optional[UploadFile] = File(None),
+):
+    user = require_user(request)
+    prof = ensure_profile_uid(user["email"])
+    clean_username = re.sub(r"[^a-z0-9_]", "", username.strip().lstrip("@").lower())
+
+    if clean_username:
+        taken = (
+            supabase_admin.table("profiles")
+            .select("id")
+            .ilike("username", clean_username)
+            .neq("id", prof["id"])
+            .execute()
+        ).data
+        if taken:
+            return templates.TemplateResponse(
+                "profile_edit.html",
+                base_context(request, active_nav="profile", profile=prof, error="এই Username-টি আগেই নেওয়া হয়েছে। অন্যটি চেষ্টা করুন।"),
+                status_code=400,
+            )
+
+    update_data = {
+        "full_name": full_name.strip() or prof["full_name"],
+        "username": clean_username or None,
+        "bio": bio.strip()[:250],
+        "is_private": is_private == "on",
+    }
+
+    if avatar_file and avatar_file.filename:
+        update_data["avatar_url"] = await upload_image_load_balanced(avatar_file)
+    if cover_file and cover_file.filename:
+        update_data["cover_url"] = await upload_image_load_balanced(cover_file)
+
+    supabase_admin.table("profiles").update(update_data).eq("id", prof["id"]).execute()
+    target = clean_username or prof["uid"]
+    return RedirectResponse(url=f"/u/{target}", status_code=303)
+
+
+@app.get("/u/{handle}", response_class=HTMLResponse)
+async def public_profile_page(request: Request, handle: str, tab: str = "reports"):
+    prof = get_profile_by_handle(handle)
+    if not prof:
+        raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
+    if not prof.get("uid"):
+        prof = ensure_profile_uid(prof["email"])
+
+    viewer = get_current_user(request)
+    is_owner = bool(viewer and viewer["email"].lower() == prof["email"].lower())
+    is_admin_viewer = bool(viewer and viewer.get("is_admin"))
+    can_view_details = (not prof.get("is_private")) or is_owner or is_admin_viewer
+
+    follower_res = (
+        supabase_admin.table("profile_follows")
+        .select("id", count="exact")
+        .eq("target_profile_id", prof["id"])
+        .execute()
+    )
+    follower_count = follower_res.count or 0
+    is_following = False
+    if viewer and not is_owner:
+        f_chk = (
+            supabase_admin.table("profile_follows")
+            .select("id")
+            .eq("follower_email", viewer["email"])
+            .eq("target_profile_id", prof["id"])
+            .execute()
+        ).data
+        is_following = bool(f_chk)
+
+    # Reports Tab: যেসব থ্রেড (Entity) এই ইউজার প্রথম শুরু করেছেন
+    started_entities = (
+        supabase_admin.table("entities")
+        .select("*")
+        .eq("creator_email", prof["email"])
+        .order("created_at", desc=True)
+        .execute()
+    ).data or []
+    total_reported = len(started_entities)
+
+    # Community Tab: কমেন্ট + অন্যের থ্রেডে ফলো-আপ রিপোর্ট
+    user_reviews = (
+        supabase_admin.table("reviews")
+        .select("*, entities(id, category, identifier, display_name)")
+        .eq("user_email", prof["email"])
+        .order("created_at", desc=True)
+        .limit(30)
+        .execute()
+    ).data or []
+
+    all_user_reports = (
+        supabase_admin.table("reports")
+        .select("*, entities(id, category, identifier, display_name, creator_email)")
+        .eq("reporter_email", prof["email"])
+        .order("created_at", desc=True)
+        .limit(30)
+        .execute()
+    ).data or []
+    followup_reports = [r for r in all_user_reports if (r.get("entities") or {}).get("creator_email") != prof["email"]]
+
+    return templates.TemplateResponse(
+        "profile.html",
+        base_context(
+            request,
+            active_nav="profile",
+            profile=prof,
+            is_owner=is_owner,
+            can_view_details=can_view_details,
+            follower_count=follower_count,
+            is_following=is_following,
+            total_reported=total_reported,
+            started_entities=started_entities,
+            user_reviews=user_reviews,
+            followup_reports=followup_reports,
+            active_tab=tab if tab in ("reports", "community") else "reports",
+            is_profile_admin=(prof["email"].lower() == settings.ADMIN_EMAIL.lower()),
+        ),
+    )
+
+
+@app.post("/u/{handle}/follow")
+async def toggle_follow_profile(request: Request, handle: str):
+    viewer = require_user(request)
+    prof = get_profile_by_handle(handle)
+    if not prof:
+        raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
+    if viewer["email"].lower() == prof["email"].lower():
+        return RedirectResponse(url=f"/u/{handle}", status_code=303)
+
+    existing = (
+        supabase_admin.table("profile_follows")
+        .select("id")
+        .eq("follower_email", viewer["email"])
+        .eq("target_profile_id", prof["id"])
+        .execute()
+    ).data
+    if existing:
+        supabase_admin.table("profile_follows").delete().eq("id", existing[0]["id"]).execute()
+    else:
+        supabase_admin.table("profile_follows").insert({
+            "follower_email": viewer["email"],
+            "target_profile_id": prof["id"],
+        }).execute()
+    return RedirectResponse(url=f"/u/{handle}", status_code=303)
+
+
+@app.post("/u/{handle}/report")
+async def report_user_profile(request: Request, handle: str, reason: str = Form(...)):
+    viewer = require_user(request)
+    prof = get_profile_by_handle(handle)
+    if not prof:
+        raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
+    supabase_admin.table("user_reports").insert({
+        "reporter_email": viewer["email"],
+        "target_profile_id": prof["id"],
+        "reason": reason.strip(),
+    }).execute()
+    return RedirectResponse(url=f"/u/{handle}?reported=1", status_code=303)
+
+
+# -------------------- 8. ADMIN PANEL (admin@gmail.com ONLY) --------------------
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_panel(request: Request):
     user = get_current_user(request)
@@ -637,6 +923,14 @@ async def admin_panel(request: Request):
         .execute()
     ).data or []
     entities = supabase_admin.table("entities").select("*").order("created_at", desc=True).limit(30).execute().data or []
+    profiles = supabase_admin.table("profiles").select("*").order("created_at", desc=True).limit(30).execute().data or []
+    user_reports = (
+        supabase_admin.table("user_reports")
+        .select("*, profiles(uid, username, full_name, email)")
+        .order("created_at", desc=True)
+        .limit(20)
+        .execute()
+    ).data or []
     brevo_today_count = get_today_email_count()
 
     return templates.TemplateResponse(
@@ -647,6 +941,8 @@ async def admin_panel(request: Request):
             imgbb_keys=imgbb_keys,
             recent_reports=recent_reports,
             entities=entities,
+            profiles=profiles,
+            user_reports=user_reports,
             brevo_today_count=brevo_today_count,
             brevo_daily_limit=settings.BREVO_DAILY_LIMIT,
         ),
@@ -699,4 +995,19 @@ async def admin_update_entity_status(
 async def admin_update_report_status(request: Request, report_id: int, status: str = Form(...)):
     require_admin(request)
     supabase_admin.table("reports").update({"status": status}).eq("id", report_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/profile/{profile_id}/badges")
+async def admin_update_profile_badges(
+    request: Request,
+    profile_id: str,
+    is_verified: Optional[str] = Form(None),
+    is_volunteer: Optional[str] = Form(None),
+):
+    require_admin(request)
+    supabase_admin.table("profiles").update({
+        "is_verified": is_verified == "on",
+        "is_volunteer": is_volunteer == "on",
+    }).eq("id", profile_id).execute()
     return RedirectResponse(url="/admin", status_code=303)
