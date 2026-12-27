@@ -1,63 +1,289 @@
 {% extends "base.html" %}
 {% block title %}প্রোফাইল এডিট — OpenProof{% endblock %}
 {% block content %}
-<div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8">
-  <div class="flex items-center justify-between mb-6 pb-3 border-b border-slate-100">
+
+<!-- Cropper.js CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+<style>
+  .cropper-view-box, .cropper-face { border-radius: 0; }
+  .crop-circle .cropper-view-box,
+  .crop-circle .cropper-face { border-radius: 9999px; }
+</style>
+
+<div class="max-w-2xl mx-auto pb-8">
+
+  <!-- Top Header -->
+  <div class="flex items-center justify-between mb-4 px-1">
     <div>
-      <h1 class="text-xl font-extrabold text-navy">প্রোফাইল এডিট করুন</h1>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-navy">প্রোফাইল এডিট করুন</h1>
       <p class="text-xs text-slate-500">আপনার UID: <strong class="text-royal">{{ profile.uid }}</strong></p>
     </div>
-    <a href="/u/{{ profile.username or profile.uid }}" class="text-xs font-semibold text-slate-500 hover:text-navy">&larr; ফিরে যান</a>
+    <a href="/u/{{ profile.username or profile.uid }}"
+       class="px-4 py-2 rounded-full bg-white border border-slate-200 text-xs font-bold text-navy hover:border-royal transition inline-flex items-center gap-1.5 shadow-2xs">
+      <i class="fa-solid fa-arrow-left text-xs"></i> ফিরে যান
+    </a>
   </div>
 
   {% if error %}
-  <div class="mb-4 p-3 rounded-xl bg-red-50 text-red-600 text-xs font-medium">{{ error }}</div>
+  <div class="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-xs font-medium flex items-center gap-2">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <span>{{ error }}</span>
+  </div>
   {% endif %}
 
-  <form action="/profile/edit" method="POST" enctype="multipart/form-data" class="space-y-4">
-    <div>
-      <label class="text-xs font-bold text-navy">পুরো নাম *</label>
-      <input type="text" name="full_name" required value="{{ profile.full_name }}"
-             class="w-full mt-1 bg-coldwhite border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
-    </div>
+  <form action="/profile/edit" method="POST" enctype="multipart/form-data"
+        class="bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
 
-    <div>
-      <label class="text-xs font-bold text-navy">Username (ঐচ্ছিক, যেমন: tanvir_bd)</label>
-      <div class="flex items-center mt-1 bg-coldwhite border border-slate-200 rounded-xl px-3.5">
-        <span class="text-slate-400 text-sm mr-1">openproof.site/u/</span>
-        <input type="text" name="username" value="{{ profile.username or '' }}" placeholder="{{ profile.uid }}"
-               class="w-full bg-transparent py-2.5 text-sm focus:outline-none" />
+    <!-- Live Cover & Avatar Preview Section -->
+    <div class="relative">
+      <!-- Cover Preview -->
+      <div class="relative h-36 sm:h-48 bg-gradient-to-br from-navy via-royal to-sky-500 overflow-hidden">
+        <img id="coverPreview"
+             src="{{ profile.cover_url or '' }}"
+             alt="Cover Preview"
+             class="w-full h-full object-cover {{ '' if profile.cover_url else 'hidden' }}" />
+        <div class="absolute inset-0 bg-black/20"></div>
+
+        <!-- Change Cover Button -->
+        <label for="coverFileInput"
+               class="absolute bottom-3 right-3 px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white text-navy text-xs font-bold shadow-md cursor-pointer inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-camera text-royal"></i>
+          <span>কভার ছবি পরিবর্তন</span>
+        </label>
+        <input type="file" id="coverFileInput" name="cover_file" accept="image/*" class="hidden" />
+      </div>
+
+      <!-- Avatar Preview (Overlapping) -->
+      <div class="px-6 -mt-12 relative z-10 flex items-end gap-4">
+        <div class="relative w-24 h-24 rounded-full ring-4 ring-white shadow-md bg-navy text-white overflow-hidden flex items-center justify-center text-3xl font-extrabold shrink-0">
+          <img id="avatarPreview"
+               src="{{ profile.avatar_url or '' }}"
+               alt="Avatar Preview"
+               class="w-full h-full object-cover {{ '' if profile.avatar_url else 'hidden' }}" />
+          <span id="avatarFallback" class="{{ 'hidden' if profile.avatar_url else '' }}">
+            {{ profile.full_name[0]|upper }}
+          </span>
+        </div>
+
+        <div class="pb-1">
+          <label for="avatarFileInput"
+                 class="px-3.5 py-1.5 rounded-full bg-royal-light hover:bg-blue-100 text-royal text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-crop-simple"></i>
+            <span>প্রোফাইল ছবি ক্রপ ও আপলোড</span>
+          </label>
+          <input type="file" id="avatarFileInput" name="avatar_file" accept="image/*" class="hidden" />
+          <p class="text-[11px] text-slate-400 mt-1">ছবি সিলেক্ট করলে ক্রপ করার অপশন আসবে</p>
+        </div>
       </div>
     </div>
 
-    <div>
-      <label class="text-xs font-bold text-navy">Bio (সংক্ষিপ্ত পরিচয়)</label>
-      <textarea name="bio" rows="3" maxlength="250" placeholder="নিজের সম্পর্কে লিখুন..."
-                class="w-full mt-1 bg-coldwhite border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal">{{ profile.bio or '' }}</textarea>
-    </div>
+    <!-- Form Fields -->
+    <div class="p-6 sm:p-8 space-y-5">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-bold text-navy block mb-1.5">পুরো নাম *</label>
+          <input type="text" name="full_name" required value="{{ profile.full_name }}"
+                 class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-navy focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition" />
+        </div>
 
-    <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="text-xs font-bold text-navy block mb-1.5">Username (ঐচ্ছিক)</label>
+          <div class="flex items-center bg-coldwhite border border-slate-200 rounded-xl px-3.5 focus-within:bg-white focus-within:border-royal focus-within:ring-2 focus-within:ring-royal/15 transition">
+            <span class="text-slate-400 text-xs font-semibold mr-1 shrink-0">@</span>
+            <input type="text" name="username" value="{{ profile.username or '' }}" placeholder="{{ profile.uid }}"
+                   class="w-full bg-transparent py-2.5 text-sm text-navy focus:outline-none" />
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">শুধুমাত্র ইংরেজি ছোট হাতের অক্ষর, সংখ্যা ও _ ব্যবহার করুন</p>
+        </div>
+      </div>
+
       <div>
-        <label class="text-xs font-bold text-navy block mb-1">প্রোফাইল ছবি (ImgBB)</label>
-        <input type="file" name="avatar_file" accept="image/*" class="text-xs text-slate-600 w-full" />
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-bold text-navy">Bio (সংক্ষিপ্ত পরিচয়)</label>
+          <span id="bioCounter" class="text-[11px] font-semibold text-slate-400">{{ (profile.bio or '')|length }} / 250</span>
+        </div>
+        <textarea name="bio" id="bioTextarea" rows="4" maxlength="250"
+                  placeholder="নিজের সম্পর্কে লিখুন... (নতুন লাইনে লিখতে Enter চাপুন)"
+                  class="w-full bg-coldwhite border border-slate-200 rounded-2xl px-4 py-3 text-sm text-navy leading-relaxed focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition">{{ profile.bio or '' }}</textarea>
       </div>
-      <div>
-        <label class="text-xs font-bold text-navy block mb-1">কভার ছবি (ImgBB)</label>
-        <input type="file" name="cover_file" accept="image/*" class="text-xs text-slate-600 w-full" />
+
+      <!-- Privacy Toggle Switch -->
+      <label class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-coldwhite border border-slate-200/80 cursor-pointer hover:border-royal/40 transition">
+        <div class="flex items-start gap-3">
+          <span class="w-9 h-9 rounded-xl bg-white border border-slate-200 text-navy flex items-center justify-center shrink-0 mt-0.5">
+            <i class="fa-solid fa-lock text-sm"></i>
+          </span>
+          <div>
+            <p class="text-xs sm:text-sm font-bold text-navy">প্রাইভেট প্রোফাইল (Private Mode)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">চালু করলে অন্য কেউ আপনার রিপোর্ট ও কমিউনিটি কার্যক্রম দেখতে পারবে না।</p>
+          </div>
+        </div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input type="checkbox" name="is_private" {{ 'checked' if profile.is_private else '' }} class="sr-only peer" />
+          <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-royal"></div>
+        </div>
+      </label>
+
+      <!-- Submit Button -->
+      <div class="pt-2 flex flex-col sm:flex-row gap-3">
+        <button type="submit"
+                class="flex-1 bg-royal hover:bg-royal-dark text-white font-bold py-3.5 rounded-full text-sm shadow-pill transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-check"></i>
+          <span>পরিবর্তন সেভ করুন</span>
+        </button>
       </div>
     </div>
-
-    <label class="flex items-center justify-between p-3.5 rounded-2xl bg-coldwhite border border-slate-200 cursor-pointer">
-      <div>
-        <p class="text-xs font-bold text-navy">প্রাইভেট প্রোফাইল (Private Mode)</p>
-        <p class="text-[11px] text-slate-500">চালু করলে অন্য কেউ আপনার রিপোর্ট ও কমিউনিটি ট্যাব দেখতে পারবে না।</p>
-      </div>
-      <input type="checkbox" name="is_private" {{ 'checked' if profile.is_private else '' }} class="w-4 h-4 accent-royal" />
-    </label>
-
-    <button type="submit" class="w-full bg-royal hover:bg-royal-dark text-white font-bold py-3 rounded-xl text-sm shadow-pill transition">
-      পরিবর্তন সেভ করুন
-    </button>
   </form>
 </div>
+
+<!-- =========================================================
+     INTERACTIVE IMAGE CROP MODAL (Avatar 1:1 & Cover 3:1)
+     ========================================================= -->
+<div id="cropModal" class="hidden fixed inset-0 bg-navy/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h3 id="cropModalTitle" class="text-sm sm:text-base font-extrabold text-navy">ছবি ক্রপ করুন</h3>
+      <button type="button" onclick="closeCropModal(true)" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div id="cropContainerWrap" class="bg-slate-900 max-h-[360px] flex items-center justify-center overflow-hidden">
+      <img id="cropTargetImage" src="" alt="Crop Preview" class="max-w-full block" />
+    </div>
+
+    <!-- Zoom Controls + Apply -->
+    <div class="p-4 sm:p-5 bg-white flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="cropper && cropper.zoom(0.1)" title="Zoom In"
+                class="w-9 h-9 rounded-xl bg-coldwhite border border-slate-200 text-navy hover:border-royal flex items-center justify-center text-xs">
+          <i class="fa-solid fa-magnifying-glass-plus"></i>
+        </button>
+        <button type="button" onclick="cropper && cropper.zoom(-0.1)" title="Zoom Out"
+                class="w-9 h-9 rounded-xl bg-coldwhite border border-slate-200 text-navy hover:border-royal flex items-center justify-center text-xs">
+          <i class="fa-solid fa-magnifying-glass-minus"></i>
+        </button>
+        <button type="button" onclick="cropper && cropper.rotate(90)" title="Rotate"
+                class="w-9 h-9 rounded-xl bg-coldwhite border border-slate-200 text-navy hover:border-royal flex items-center justify-center text-xs">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <button type="button" onclick="closeCropModal(true)"
+                class="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-navy text-xs font-bold">
+          বাতিল
+        </button>
+        <button type="button" onclick="applyCrop()"
+                class="px-5 py-2 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-pill">
+          Crop &amp; Apply
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+<script>
+  let cropper = null;
+  let activeCropMode = null; // 'avatar' or 'cover'
+
+  const avatarInput = document.getElementById("avatarFileInput");
+  const coverInput = document.getElementById("coverFileInput");
+  const cropModal = document.getElementById("cropModal");
+  const cropTargetImage = document.getElementById("cropTargetImage");
+  const cropWrap = document.getElementById("cropContainerWrap");
+  const cropTitle = document.getElementById("cropModalTitle");
+
+  function openCropModal(file, mode) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      alert("ছবির সাইজ সর্বোচ্চ ৫ MB হতে পারবে।");
+      return;
+    }
+    activeCropMode = mode;
+    cropTitle.textContent = mode === "avatar" ? "প্রোফাইল ছবি ক্রপ করুন (১:১)" : "কভার ছবি ক্রপ করুন (৩:১)";
+    if (mode === "avatar") {
+      cropWrap.classList.add("crop-circle");
+    } else {
+      cropWrap.classList.remove("crop-circle");
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      cropTargetImage.src = e.target.result;
+      cropModal.classList.remove("hidden");
+      if (cropper) cropper.destroy();
+      cropper = new Cropper(cropTargetImage, {
+        aspectRatio: mode === "avatar" ? 1 : 3 / 1,
+        viewMode: 1,
+        dragMode: "move",
+        autoCropArea: 0.9,
+        responsive: true,
+        background: false,
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function closeCropModal(clearInput = false) {
+    cropModal.classList.add("hidden");
+    if (cropper) {
+      cropper.destroy();
+      cropper = null;
+    }
+    if (clearInput) {
+      if (activeCropMode === "avatar") avatarInput.value = "";
+      if (activeCropMode === "cover") coverInput.value = "";
+    }
+  }
+
+  function applyCrop() {
+    if (!cropper) return;
+    const width = activeCropMode === "avatar" ? 500 : 1200;
+    const height = activeCropMode === "avatar" ? 500 : 400;
+
+    const canvas = cropper.getCroppedCanvas({ width, height, imageSmoothingQuality: "high" });
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const filename = activeCropMode === "avatar" ? "avatar.jpg" : "cover.jpg";
+      const croppedFile = new File([blob], filename, { type: "image/jpeg" });
+      const dt = new DataTransfer();
+      dt.items.add(croppedFile);
+
+      const previewUrl = URL.createObjectURL(blob);
+      if (activeCropMode === "avatar") {
+        avatarInput.files = dt.files;
+        const avPrev = document.getElementById("avatarPreview");
+        const avFall = document.getElementById("avatarFallback");
+        avPrev.src = previewUrl;
+        avPrev.classList.remove("hidden");
+        if (avFall) avFall.classList.add("hidden");
+      } else {
+        coverInput.files = dt.files;
+        const cvPrev = document.getElementById("coverPreview");
+        cvPrev.src = previewUrl;
+        cvPrev.classList.remove("hidden");
+      }
+      closeCropModal(false);
+    }, "image/jpeg", 0.9);
+  }
+
+  avatarInput.addEventListener("change", (e) => {
+    if (e.target.files[0]) openCropModal(e.target.files[0], "avatar");
+  });
+  coverInput.addEventListener("change", (e) => {
+    if (e.target.files[0]) openCropModal(e.target.files[0], "cover");
+  });
+
+  // Live Bio Character Counter
+  const bioBox = document.getElementById("bioTextarea");
+  const bioCounter = document.getElementById("bioCounter");
+  if (bioBox && bioCounter) {
+    bioBox.addEventListener("input", () => {
+      bioCounter.textContent = bioBox.value.length + " / 250";
+    });
+  }
+</script>
+
 {% endblock %}
