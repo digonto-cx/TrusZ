@@ -347,11 +347,10 @@ async def search_page(
         ),
     )
 
-
-# -------------------- 3. ENTITY PROFILE (/search/<id>) --------------------
+# -------------------- 3. ENTITY PROFILE (/search/<id>) WITH PINNED + 10/PAGE + EDIT/DELETE --------------------
 @app.get("/search/{entity_id}", response_class=HTMLResponse)
 @app.get("/serch/{entity_id}", response_class=HTMLResponse)
-async def entity_detail(request: Request, entity_id: int):
+async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
     ent_res = supabase_admin.table("entities").select("*").eq("id", entity_id).execute()
     if not ent_res.data:
         return templates.TemplateResponse(
@@ -362,11 +361,12 @@ async def entity_detail(request: Request, entity_id: int):
 
     raw_entity = ent_res.data[0]
     viewer = get_current_user(request)
-    viewer_email = viewer["email"] if viewer else None
+    viewer_email = viewer["email"].lower() if viewer else None
     is_admin = bool(viewer and viewer.get("is_admin"))
 
     entity = sanitize_entity_for_viewer(raw_entity, viewer_email, is_admin)
 
+    # Reviews (XS Filtered)
     reviews_raw = (
         supabase_admin.table("reviews")
         .select("*")
@@ -376,21 +376,65 @@ async def entity_detail(request: Request, entity_id: int):
     ).data or []
     reviews = filter_xs_reviews(reviews_raw, viewer_email, is_admin, bool(raw_entity.get("is_xs")))
 
-    reports_raw = (
+    # All approved reports (oldest first to find original pinned thread post)
+    reports_all_raw = (
         supabase_admin.table("reports")
         .select("*")
         .eq("entity_id", entity_id)
         .eq("status", "approved")
-        .order("created_at", desc=True)
+        .order("created_at", desc=False)
         .execute()
     ).data or []
-    if raw_entity.get("is_xs") and not is_admin:
-        reports = [r for r in reports_raw if viewer_email and r.get("reporter_email", "").lower() == viewer_email.lower()]
-    else:
-        reports = reports_raw
 
+    if raw_entity.get("is_xs") and not is_admin:
+        visible_reports = [
+            r for r in reports_all_raw
+            if viewer_email and r.get("reporter_email", "").lower() == viewer_email
+        ]
+    else:
+        visible_reports = reports_all_raw
+
+    # Identify Pinned Original Report (Thread Starter's first post)
+    creator_email = (raw_entity.get("creator_email") or "").lower()
+    pinned_report = None
+    for r in visible_reports:
+        if creator_email and r.get("reporter_email", "").lower() == creator_email:
+            pinned_report = r
+            break
+    if not pinned_report and visible_reports:
+        pinned_report = visible_reports[0]
+
+    # Separate Follow-up Reports (Newest first, 10 per page)
+    followup_all = [r for r in visible_reports if not pinned_report or r["id"] != pinned_report["id"]]
+    followup_all.reverse()
+
+    per_page = 10
+    rpage = max(1, rpage)
+    total_followup = len(followup_all)
+    total_rpages = max(1, math.ceil(total_followup / per_page))
+    start = (rpage - 1) * per_page
+    paged_reports = followup_all[start : start + per_page]
+
+    # Attach profiles with badges (Verified, Admin, Volunteer)
     attach_author_profiles(reviews, "user_email")
-    attach_author_profiles(reports, "reporter_email")
+    if pinned_report:
+        attach_author_profiles([pinned_report], "reporter_email")
+    attach_author_profiles(paged_reports, "reporter_email")
+
+    # Separate Thread Starter Profile Info
+    starter_profile = None
+    if not (raw_entity.get("is_xs") and not is_admin):
+        target_creator = creator_email or (pinned_report.get("reporter_email", "").lower() if pinned_report else "")
+        if target_creator:
+            sp_res = (
+                supabase_admin.table("profiles")
+                .select("email, uid, username, full_name, avatar_url, is_verified, is_volunteer")
+                .eq("email", target_creator)
+                .execute()
+            ).data
+            if sp_res:
+                starter_profile = sp_res[0]
+                starter_profile["is_admin"] = starter_profile["email"].lower() == settings.ADMIN_EMAIL.lower()
 
     return templates.TemplateResponse(
         "detail.html",
@@ -398,11 +442,113 @@ async def entity_detail(request: Request, entity_id: int):
             request,
             active_nav="search",
             entity=entity,
+            starter_profile=starter_profile,
+            pinned_report=pinned_report,
+            reports=paged_reports,
+            total_followup=total_followup,
+            total_visible_reports=len(visible_reports),
+            rpage=rpage,
+            total_rpages=total_rpages,
+            has_rprev=rpage > 1,
+            has_rnext=rpage < total_rpages,
             reviews=reviews,
-            reports=reports,
         ),
     )
 
+
+@app.post("/api/entities/{entity_id}/report")
+async def create_followup_report(
+    request: Request,
+    entity_id: int,
+    title: str = Form(...),
+    amount_lost: float = Form(0),
+    description: str = Form(...),
+    proof_image: Optional[UploadFile] = File(None),
+):
+    user = require_user(request)
+    ent = supabase_admin.table("entities").select("*").eq("id", entity_id).single().execute().data
+    if not ent:
+        raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
+
+    proof_url = None
+    if proof_image and proof_image.filename:
+        proof_url = await upload_image_load_balanced(proof_image)
+
+    supabase_admin.table("reports").insert({
+        "entity_id": entity_id,
+        "reporter_email": user["email"],
+        "title": title.strip(),
+        "description": description.strip(),
+        "scam_type": "কমিউনিটি ফলো-আপ রিপোর্ট",
+        "amount_lost": amount_lost,
+        "proof_image_url": proof_url,
+        "status": "approved",
+        "trending_score": 10,
+    }).execute()
+
+    supabase_admin.table("entities").update({
+        "report_count": (ent.get("report_count") or 0) + 1
+    }).eq("id", entity_id).execute()
+    recalculate_entity_trust(entity_id)
+
+    if ent.get("creator_email") and not ent.get("is_xs"):
+        actor_name = user.get("name") or user["email"].split("@")[0]
+        create_notification(
+            recipient_email=ent["creator_email"],
+            actor_email=user["email"],
+            notif_type="report",
+            message=f"{actor_name} আপনার '{ent['display_name']}' থ্রেডে একটি নতুন রিপোর্ট যুক্ত করেছেন।",
+            link=f"/search/{entity_id}",
+        )
+
+    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
+
+
+@app.post("/api/reports/{report_id}/edit")
+async def edit_report_submit(
+    request: Request,
+    report_id: int,
+    title: str = Form(...),
+    amount_lost: float = Form(0),
+    description: str = Form(...),
+):
+    user = require_user(request)
+    rep = supabase_admin.table("reports").select("*").eq("id", report_id).single().execute().data
+    if not rep:
+        raise HTTPException(status_code=404, detail="রিপোর্ট পাওয়া যায়নি")
+
+    if rep["reporter_email"].lower() != user["email"].lower() and not user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="এই রিপোর্ট এডিট করার অনুমতি নেই।")
+
+    supabase_admin.table("reports").update({
+        "title": title.strip(),
+        "amount_lost": max(0, amount_lost),
+        "description": description.strip(),
+    }).eq("id", report_id).execute()
+
+    return RedirectResponse(url=f"/search/{rep['entity_id']}", status_code=303)
+
+
+@app.post("/api/reports/{report_id}/delete")
+async def delete_report_submit(request: Request, report_id: int):
+    user = require_user(request)
+    rep = supabase_admin.table("reports").select("*").eq("id", report_id).single().execute().data
+    if not rep:
+        raise HTTPException(status_code=404, detail="রিপোর্ট পাওয়া যায়নি")
+
+    if rep["reporter_email"].lower() != user["email"].lower() and not user.get("is_admin"):
+        raise HTTPException(status_code=403, detail="এই রিপোর্ট ডিলিট করার অনুমতি নেই।")
+
+    entity_id = rep["entity_id"]
+    supabase_admin.table("reports").delete().eq("id", report_id).execute()
+
+    ent = supabase_admin.table("entities").select("report_count").eq("id", entity_id).single().execute().data
+    if ent:
+        new_count = max(0, (ent.get("report_count") or 1) - 1)
+        supabase_admin.table("entities").update({"report_count": new_count}).eq("id", entity_id).execute()
+        recalculate_entity_trust(entity_id)
+
+    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
 
 @app.post("/api/entities/{entity_id}/vote")
 async def vote_entity(request: Request, entity_id: int, vote_type: str = Form(...)):
