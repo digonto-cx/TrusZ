@@ -10,6 +10,34 @@ VALID_CATEGORIES = {
     "rocket": "Rocket Number",
 }
 
+TELEGRAM_HOST_RE = re.compile(
+    r"^(https?://)?(www\.)?(t\.me|telegram\.me|telegram\.dog)/",
+    re.IGNORECASE,
+)
+
+
+def is_telegram_link(raw_value: str) -> bool:
+    return bool(TELEGRAM_HOST_RE.match((raw_value or "").strip()))
+
+
+def extract_telegram_username(raw_value: str) -> str:
+    val = (raw_value or "").strip()
+    if not val:
+        return ""
+    # http(s)://(www.)t.me/ বা telegram.me/ অংশ বাদ দেওয়া
+    val = TELEGRAM_HOST_RE.sub("", val)
+    val = val.split("?")[0].split("#")[0].strip("/")
+    # t.me/s/channel হলে s/ বাদ দেওয়া
+    if val.lower().startswith("s/"):
+        val = val[2:]
+    # t.me/channel/123 হলে শুধু channel অংশ নেওয়া
+    handle = val.split("/")[0].strip().lstrip("@").lower()
+    if not handle:
+        return ""
+    # ইনভাইট লিংক (+abc...) না হলে @ যোগ করা
+    return handle if handle.startswith("+") else f"@{handle}"
+
+
 def normalize_identifier(category: str, raw_value: str) -> str:
     val = (raw_value or "").strip()
     if not val:
@@ -32,10 +60,7 @@ def normalize_identifier(category: str, raw_value: str) -> str:
         return val
 
     elif category == "telegram":
-        val = val.lower()
-        val = re.sub(r"^https?://(t\.me|telegram\.me)/", "", val)
-        val = val.lstrip("@").split("?")[0].strip("/")
-        return f"@{val}" if val else ""
+        return extract_telegram_username(val)
 
     elif category in ("bkash", "nagad", "rocket"):
         digits = re.sub(r"\D", "", val)
