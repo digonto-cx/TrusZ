@@ -2,70 +2,102 @@
 {% block title %}OpenProof — অনলাইনে কাকে বিশ্বাস করবেন তা আগেই যাচাই করুন{% endblock %}
 {% block content %}
 
+<style>
+  @keyframes softFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes barGrow {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  .anim-soft-float { animation: softFloat 5s ease-in-out infinite; }
+  .anim-bar {
+    transform-origin: bottom;
+    animation: barGrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .reveal-block {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal-block.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+
 <div class="space-y-12 sm:space-y-16 pb-6">
 
   <!-- =========================================================
-       1. CLEAN SAAS HERO SECTION (ShopWave Inspired)
+       1. HERO SECTION (Soft Gradient + Animated UI Preview + SVG)
        ========================================================= -->
-  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-10 lg:p-12 overflow-hidden">
-    <div class="grid lg:grid-cols-12 gap-10 items-center">
+  <section class="rounded-3xl border border-blue-100/90 shadow-card p-6 sm:p-10 lg:p-12 relative overflow-hidden bg-gradient-to-br from-white via-[#F8FBFF] to-[#EAF2FF]">
+    <!-- Subtle Top-Right Soft Radial Glow -->
+    <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-blue-200/25 blur-3xl pointer-events-none"></div>
 
-      <!-- Left: Typography + Quick Search -->
+    <div class="grid lg:grid-cols-12 gap-10 items-center relative z-10">
+
+      <!-- Left: Crisp Typography + Quick Search -->
       <div class="lg:col-span-6">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-coldwhite border border-slate-200 text-xs font-semibold text-slate-600 mb-5">
-          <span class="w-2 h-2 rounded-full bg-royal"></span>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-blue-100 text-xs font-semibold text-slate-600 mb-5 shadow-2xs">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-royal opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-royal"></span>
+          </span>
           <span>অনলাইন ট্রাস্ট ও স্ক্যাম যাচাই প্ল্যাটফর্ম</span>
         </div>
 
-        
         <h1 class="text-3xl sm:text-5xl font-medium text-navy leading-[1.16] tracking-tight mb-4">
           লেনদেনের আগে জানুন,<br />
-          <span class="font-extrabold text-navy">সঠিক সিদ্ধান্ত নিন</span>
+          <span class="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-navy via-royal to-sky-600">
+            সঠিক সিদ্ধান্ত নিন
+          </span>
         </h1>
 
         <p class="text-slate-500 text-sm sm:text-base leading-relaxed mb-7 max-w-lg">
           যেকোনো ওয়েবসাইট, লিংক, টেলিগ্রাম চ্যানেল কিংবা বিকাশ, নগদ ও রকেট নম্বরের ওপর বিশ্বাস করার আগে কমিউনিটির অভিজ্ঞতা ও ট্রাস্ট স্কোর দেখে নিন।
         </p>
 
-        <!-- Clean Category Tabs + Search Input -->
+        <!-- Category Tabs + Search Form -->
         <div class="space-y-3">
           <div class="flex flex-wrap gap-1.5" id="heroCategoryPills">
             <button type="button" data-cat="domain" data-ph="ওয়েবসাইটের ডোমেইন লিখুন (example.com)..."
-                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-royal text-white">
+                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-royal text-white shadow-2xs">
               Website
             </button>
             <button type="button" data-cat="url" data-ph="লিংক বা URL লিখুন (https://...)..."
-                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-coldwhite text-slate-600 border border-slate-200 hover:border-slate-300">
+                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:border-royal/40">
               Link / URL
             </button>
             <button type="button" data-cat="bkash" data-ph="বিকাশ নম্বর লিখুন (017xxxxxxxx)..."
-                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-coldwhite text-slate-600 border border-slate-200 hover:border-slate-300">
+                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:border-royal/40">
               bKash
             </button>
             <button type="button" data-cat="nagad" data-ph="নগদ নম্বর লিখুন (018xxxxxxxx)..."
-                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-coldwhite text-slate-600 border border-slate-200 hover:border-slate-300">
+                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:border-royal/40">
               Nagad
             </button>
             <button type="button" data-cat="rocket" data-ph="রকেট নম্বর লিখুন (017xxxxxxxx)..."
-                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-coldwhite text-slate-600 border border-slate-200 hover:border-slate-300">
+                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:border-royal/40">
               Rocket
             </button>
             <button type="button" data-cat="telegram" data-ph="টেলিগ্রাম চ্যানেল (@channel)..."
-                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-coldwhite text-slate-600 border border-slate-200 hover:border-slate-300">
+                    class="hero-cat-pill px-3 py-1 rounded-lg text-xs font-semibold transition bg-white text-slate-600 border border-slate-200 hover:border-royal/40">
               Telegram
             </button>
           </div>
 
           <form action="/search" method="GET" class="flex flex-col sm:flex-row gap-2.5">
             <input type="hidden" name="category" id="heroCategoryInput" value="domain" />
-            <div class="flex-1 flex items-center bg-coldwhite border border-slate-200 rounded-xl px-3.5 focus-within:bg-white focus-within:border-royal transition">
+            <div class="flex-1 flex items-center bg-white border border-slate-200 rounded-xl px-3.5 focus-within:border-royal focus-within:ring-2 focus-within:ring-royal/15 transition shadow-2xs">
               <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
               <input type="text" name="q" id="heroSearchInput" required
                      placeholder="ডোমেইন, লিংক, টেলিগ্রাম বা নম্বর লিখুন..."
                      class="w-full bg-transparent py-3 text-sm text-navy placeholder-slate-400 focus:outline-none" />
             </div>
             <button type="submit"
-                    class="bg-royal hover:bg-royal-dark text-white font-semibold text-sm px-6 py-3 rounded-xl transition shadow-sm shrink-0">
+                    class="bg-gradient-to-r from-royal to-blue-500 hover:from-royal-dark hover:to-royal text-white font-semibold text-sm px-6 py-3 rounded-xl transition shadow-pill shrink-0">
               যাচাই করুন
             </button>
             <a href="/reports"
@@ -76,72 +108,91 @@
         </div>
       </div>
 
-      <!-- Right: Clean Dashboard Preview Widget (ShopWave Bar/Metrics Style) -->
+      <!-- Right: Animated Clean SaaS Preview Card -->
       <div class="lg:col-span-6">
-        <div class="bg-coldwhite rounded-2xl border border-slate-200/80 p-5 sm:p-6 relative">
-          <!-- Top Mini Status Bar -->
+        <div class="bg-white/90 backdrop-blur rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-card relative">
+          <!-- Floating Verified Mini Pill -->
+          <div class="anim-soft-float hidden sm:flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm absolute -top-4 -right-3 z-20">
+            <span class="w-6 h-6 rounded-lg bg-tealtrust-light text-tealtrust flex items-center justify-center text-xs">
+              <i class="fa-solid fa-check"></i>
+            </span>
+            <span class="text-[11px] font-bold text-navy">Real-time Check</span>
+          </div>
+
           <div class="flex items-center justify-between mb-5">
             <div>
-              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Verification Overview</p>
-              <p class="text-base font-bold text-navy mt-0.5">ট্রাস্ট স্কোর ও রিপোর্ট বিশ্লেষণ</p>
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Verification Analytics</p>
+              <p class="text-base font-bold text-navy mt-0.5">ক্যাটাগরি অনুযায়ী যাচাই চিত্র</p>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
-              Live Data
-            </span>
+            <!-- Mini Custom Shield SVG -->
+            <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
+              <rect width="36" height="36" rx="10" fill="#EFF6FF"/>
+              <path d="M18 8L10 11.5V17.5C10 22.8 13.4 27.6 18 29C22.6 27.6 26 22.8 26 17.5V11.5L18 8Z" fill="#2563EB"/>
+              <path d="M14.5 18.2L17 20.7L21.8 15.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
 
-          <!-- Clean Mini Chart Card -->
-          <div class="bg-white rounded-2xl border border-slate-200/70 p-4 mb-4">
+          <!-- Animated Gradient Bar Chart -->
+          <div class="bg-coldwhite rounded-2xl border border-slate-200/70 p-4 mb-4">
             <div class="flex items-end justify-between gap-3 h-32 pt-4 px-2">
               <div class="flex-1 flex flex-col items-center gap-2">
-                <div class="w-full bg-blue-100 rounded-t-xl h-20 relative overflow-hidden">
-                  <div class="absolute bottom-0 inset-x-0 bg-royal rounded-t-xl h-14"></div>
+                <div class="w-full bg-slate-200/60 rounded-t-xl h-20 relative overflow-hidden">
+                  <div class="anim-bar absolute bottom-0 inset-x-0 bg-gradient-to-t from-royal to-sky-400 rounded-t-xl h-14"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-400">Domain</span>
+                <span class="text-[10px] font-semibold text-slate-500">Domain</span>
               </div>
               <div class="flex-1 flex flex-col items-center gap-2">
-                <div class="w-full bg-blue-100 rounded-t-xl h-20 relative overflow-hidden">
-                  <div class="absolute bottom-0 inset-x-0 bg-royal rounded-t-xl h-10"></div>
+                <div class="w-full bg-slate-200/60 rounded-t-xl h-20 relative overflow-hidden">
+                  <div class="anim-bar absolute bottom-0 inset-x-0 bg-gradient-to-t from-indigo-600 to-blue-400 rounded-t-xl h-10"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-400">URL</span>
+                <span class="text-[10px] font-semibold text-slate-500">URL</span>
               </div>
               <div class="flex-1 flex flex-col items-center gap-2">
-                <div class="w-full bg-blue-100 rounded-t-xl h-20 relative overflow-hidden">
-                  <div class="absolute bottom-0 inset-x-0 bg-royal rounded-t-xl h-18"></div>
+                <div class="w-full bg-slate-200/60 rounded-t-xl h-20 relative overflow-hidden">
+                  <div class="anim-bar absolute bottom-0 inset-x-0 bg-gradient-to-t from-royal to-blue-400 rounded-t-xl h-[74px]"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-royal font-bold">bKash</span>
+                <span class="text-[10px] font-bold text-royal">bKash</span>
               </div>
               <div class="flex-1 flex flex-col items-center gap-2">
-                <div class="w-full bg-blue-100 rounded-t-xl h-20 relative overflow-hidden">
-                  <div class="absolute bottom-0 inset-x-0 bg-royal rounded-t-xl h-12"></div>
+                <div class="w-full bg-slate-200/60 rounded-t-xl h-20 relative overflow-hidden">
+                  <div class="anim-bar absolute bottom-0 inset-x-0 bg-gradient-to-t from-orange-500 to-amber-400 rounded-t-xl h-12"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-400">Nagad</span>
+                <span class="text-[10px] font-semibold text-slate-500">Nagad</span>
               </div>
               <div class="flex-1 flex flex-col items-center gap-2">
-                <div class="w-full bg-blue-100 rounded-t-xl h-20 relative overflow-hidden">
-                  <div class="absolute bottom-0 inset-x-0 bg-royal rounded-t-xl h-15"></div>
+                <div class="w-full bg-slate-200/60 rounded-t-xl h-20 relative overflow-hidden">
+                  <div class="anim-bar absolute bottom-0 inset-x-0 bg-gradient-to-t from-sky-600 to-cyan-400 rounded-t-xl h-15"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-400">Telegram</span>
+                <span class="text-[10px] font-semibold text-slate-500">Telegram</span>
               </div>
             </div>
           </div>
 
-          <!-- Two Clean Floating Bottom Metrics -->
+          <!-- Two Clean Bottom Metrics with Mini Radial SVG -->
           <div class="grid grid-cols-2 gap-3">
             {% set score = featured_entity.trust_score if featured_entity else 92 %}
-            <div class="bg-white rounded-xl border border-slate-200/70 p-3.5 flex items-center justify-between">
+            {% set dash_offset = 113 - (113 * score / 100) %}
+            <div class="bg-coldwhite rounded-xl border border-slate-200/70 p-3 flex items-center gap-3">
+              <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+                <svg class="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#E2E8F0" stroke-width="4" />
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#10B981" stroke-width="4"
+                          stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="{{ dash_offset }}" />
+                </svg>
+                <span class="absolute text-[11px] font-extrabold text-navy">{{ score }}</span>
+              </div>
               <div>
                 <p class="text-[11px] text-slate-400 font-medium">Trust Score</p>
-                <p class="text-lg font-extrabold text-navy">{{ score }}<span class="text-xs font-medium text-slate-400">/100</span></p>
+                <p class="text-xs font-bold text-tealtrust">Trusted Index</p>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-tealtrust-light text-tealtrust text-[10px] font-bold">Trusted</span>
             </div>
-            <div class="bg-white rounded-xl border border-slate-200/70 p-3.5 flex items-center justify-between">
+
+            <div class="bg-coldwhite rounded-xl border border-slate-200/70 p-3 flex items-center justify-between">
               <div>
                 <p class="text-[11px] text-slate-400 font-medium">Trusted List</p>
                 <p class="text-xs font-bold text-navy mt-0.5">শীঘ্রই আসছে</p>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold">Soon</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-100 text-amber-600 text-[10px] font-bold">Soon</span>
             </div>
           </div>
         </div>
@@ -149,77 +200,88 @@
 
     </div>
 
-    <!-- Clean Minimal Supported Categories Strip (Like ShopWave Logo Strip) -->
-    <div class="mt-10 pt-8 border-t border-slate-100 text-center">
+    <!-- Clean Supported Platforms Strip -->
+    <div class="mt-10 pt-7 border-t border-slate-200/70 text-center">
       <p class="text-xs text-slate-400 font-medium mb-4">যেকোনো লেনদেনের আগে এই ৬টি মাধ্যম যাচাই করুন</p>
-      <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-slate-500 text-xs sm:text-sm font-bold">
-        <a href="/search?category=domain" class="inline-flex items-center gap-2 hover:text-navy transition"><i class="fa-solid fa-globe text-slate-400"></i> Website Domain</a>
-        <a href="/search?category=url" class="inline-flex items-center gap-2 hover:text-navy transition"><i class="fa-solid fa-link text-slate-400"></i> Website URL</a>
-        <a href="/search?category=telegram" class="inline-flex items-center gap-2 hover:text-navy transition"><i class="fa-brands fa-telegram text-slate-400"></i> Telegram</a>
-        <a href="/search?category=bkash" class="inline-flex items-center gap-2 hover:text-navy transition"><i class="fa-solid fa-wallet text-slate-400"></i> bKash</a>
-        <a href="/search?category=nagad" class="inline-flex items-center gap-2 hover:text-navy transition"><i class="fa-solid fa-money-bill-wave text-slate-400"></i> Nagad</a>
-        <a href="/search?category=rocket" class="inline-flex items-center gap-2 hover:text-navy transition"><i class="fa-solid fa-bolt text-slate-400"></i> Rocket</a>
+      <div class="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-slate-600 text-xs sm:text-sm font-bold">
+        <a href="/search?category=domain" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-globe text-royal/70"></i> Website Domain</a>
+        <a href="/search?category=url" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-link text-indigo-500/70"></i> Website URL</a>
+        <a href="/search?category=telegram" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-brands fa-telegram text-sky-500/80"></i> Telegram</a>
+        <a href="/search?category=bkash" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-wallet text-pink-500/80"></i> bKash</a>
+        <a href="/search?category=nagad" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-money-bill-wave text-orange-500/80"></i> Nagad</a>
+        <a href="/search?category=rocket" class="inline-flex items-center gap-2 hover:text-royal transition"><i class="fa-solid fa-bolt text-purple-500/80"></i> Rocket</a>
       </div>
     </div>
   </section>
 
   <!-- =========================================================
-       2. PROBLEM VS SOLUTION ("What Sets Us Apart" Clean 2-Card Bento)
+       2. PROBLEM VS SOLUTION (With Custom SVG Diagrams)
        ========================================================= -->
-  <section class="max-w-5xl mx-auto">
+  <section class="max-w-5xl mx-auto reveal-block">
     <div class="text-center max-w-xl mx-auto mb-8">
-      <h2 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight mb-2">কেন OpenProof ব্যবহার করবেন?</h2>
+      <span class="text-xs font-bold text-royal uppercase tracking-wider">কেন OpenProof</span>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight mt-1 mb-2">সমস্যা কোথায়, আর সমাধান কী?</h2>
       <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
         অনলাইনে ছড়িয়ে থাকা অগোছালো অভিযোগের বদলে এক জায়গায় সাজানো তথ্য, প্রমাণ ও কমিউনিটি স্কোর।
       </p>
     </div>
 
     <div class="grid md:grid-cols-2 gap-6">
-      <!-- Card 1: The Problem & Unified Search -->
+      <!-- Problem Card -->
       <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-7 flex flex-col justify-between">
         <div>
-          <div class="w-10 h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center text-base mb-4">
-            <i class="fa-solid fa-triangle-exclamation"></i>
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-bold">সমস্যা (Problem)</span>
+            <!-- Custom SVG: Scattered Unverified Risk -->
+            <svg class="w-11 h-11" viewBox="0 0 44 44" fill="none">
+              <rect width="44" height="44" rx="12" fill="#FEF2F2"/>
+              <path d="M22 13L31 29H13L22 13Z" stroke="#EF4444" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M22 19V23.5M22 26.2H22.01" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
           </div>
-          <h3 class="text-lg font-bold text-navy mb-2">সমস্যা: লেনদেনের আগে যাচাইয়ের উপায় নেই</h3>
+          <h3 class="text-lg font-bold text-navy mb-2">লেনদেনের আগে সত্যতা যাচাইয়ের উপায় নেই</h3>
           <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-5">
-            ভুয়া পেজ, ক্লোন ওয়েবসাইট, টেলিগ্রাম স্ক্যাম বা প্রতারক বিকাশ/নগদ নম্বরের তথ্য ফেসবুকের অগোছালো পোস্টে হারিয়ে যায়—প্রয়োজনের সময় খুঁজে পাওয়া যায় না।
+            ভুয়া পেজ, ক্লোন ডোমেইন, টেলিগ্রাম স্ক্যাম বা প্রতারক বিকাশ/নগদ নম্বরের তথ্য ফেসবুক গ্রুপে হারিয়ে যায়—প্রয়োজনের সময় খুঁজে পাওয়া যায় না।
           </p>
         </div>
 
-        <!-- Clean Mini UI Preview -->
-        <div class="bg-coldwhite rounded-2xl border border-slate-200/70 p-3.5 space-y-2 text-xs">
+        <div class="bg-gradient-to-br from-coldwhite to-red-50/40 rounded-2xl border border-slate-200/70 p-3.5 space-y-2 text-xs">
           <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/60 flex items-center justify-between">
-            <span class="font-medium text-navy truncate">017•••••••• (Advance Fraud)</span>
+            <span class="font-medium text-navy truncate"><i class="fa-solid fa-wallet text-red-400 mr-1.5"></i>017•••••••• (অগ্রিম প্রতারণা)</span>
             <span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">Scam Alert</span>
           </div>
           <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/60 flex items-center justify-between">
-            <span class="font-medium text-navy truncate">@fake_signal_bd</span>
+            <span class="font-medium text-navy truncate"><i class="fa-brands fa-telegram text-amber-500 mr-1.5"></i>@fake_signal_bd</span>
             <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold">Caution</span>
           </div>
         </div>
       </div>
 
-      <!-- Card 2: The Solution & Community Proof -->
+      <!-- Solution Card -->
       <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-7 flex flex-col justify-between">
         <div>
-          <div class="w-10 h-10 rounded-xl bg-royal-light text-royal flex items-center justify-center text-base mb-4">
-            <i class="fa-solid fa-shield-check"></i>
+          <div class="flex items-center justify-between mb-4">
+            <span class="px-3 py-1 rounded-full bg-royal-light text-royal text-xs font-bold">সমাধান (Solution)</span>
+            <!-- Custom SVG: Unified Verification Shield -->
+            <svg class="w-11 h-11" viewBox="0 0 44 44" fill="none">
+              <rect width="44" height="44" rx="12" fill="#EFF6FF"/>
+              <path d="M22 11L13 15V21.5C13 27.1 16.8 32.1 22 33.5C27.2 32.1 31 27.1 31 21.5V15L22 11Z" stroke="#2563EB" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M18.5 22L21 24.5L26 19" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </div>
-          <h3 class="text-lg font-bold text-navy mb-2">সমাধান: কমিউনিটি-ভিত্তিক ট্রাস্ট ডেটাবেজ</h3>
+          <h3 class="text-lg font-bold text-navy mb-2">এক জায়গায় সাজানো কমিউনিটি ট্রাস্ট ডেটাবেজ</h3>
           <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-5">
-            OpenProof প্রতিটি ডোমেইন, লিংক, টেলিগ্রাম ও পেমেন্ট নম্বরের জন্য একটি আলাদা প্রোফাইল তৈরি করে—যেখানে ভোট, রিভিউ ও স্ক্রিনশট প্রমাণ একসাথে থাকে।
+            প্রতিটি ডোমেইন, লিংক, টেলিগ্রাম ও পেমেন্ট নম্বরের জন্য আলাদা প্রোফাইল থাকে—যেখানে ভোট, রিভিউ ও স্ক্রিনশট প্রমাণ একসাথে দেখা যায়।
           </p>
         </div>
 
-        <!-- Clean Mini UI Preview -->
-        <div class="bg-coldwhite rounded-2xl border border-slate-200/70 p-3.5 space-y-2 text-xs">
+        <div class="bg-gradient-to-br from-coldwhite to-blue-50/50 rounded-2xl border border-slate-200/70 p-3.5 space-y-2 text-xs">
           <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/60 flex items-center justify-between">
-            <span class="font-medium text-navy">সার্চ করলে পাওয়া না গেলে</span>
+            <span class="font-medium text-navy"><i class="fa-solid fa-magnifying-glass text-slate-400 mr-1.5"></i>তথ্য না থাকলে দেখাবে</span>
             <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Not Found</span>
           </div>
           <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/60 flex items-center justify-between">
-            <span class="font-medium text-navy">কমিউনিটি ভোট ও প্রমাণ</span>
+            <span class="font-medium text-navy"><i class="fa-solid fa-shield-check text-tealtrust mr-1.5"></i>কমিউনিটি ভোট ও প্রমাণ</span>
             <span class="px-2 py-0.5 rounded-full bg-tealtrust-light text-tealtrust text-[10px] font-bold">Live Score</span>
           </div>
         </div>
@@ -228,9 +290,104 @@
   </section>
 
   <!-- =========================================================
-       3. HOW IT WORKS (CLEAN 3-STEP EDITORIAL FLOW)
+       3. কী কী যাচাই করবেন (Clean 6-Item Soft Gradient Grid)
        ========================================================= -->
-  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-10">
+  <section class="reveal-block">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-2">
+      <div>
+        <span class="text-xs font-bold text-royal uppercase tracking-wider">যাচাই সুবিধা</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-0.5">যে মাধ্যমগুলো যাচাই করতে পারবেন</h2>
+      </div>
+      <a href="/coming-soon" class="text-xs font-bold text-royal hover:underline">
+        আসন্ন ক্যাটাগরি দেখুন &rarr;
+      </a>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <a href="/search?category=domain" class="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-royal/50 hover:shadow-card transition group">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 text-royal flex items-center justify-center">
+            <i class="fa-solid fa-globe"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-sm group-hover:text-royal transition">Website Domain</h3>
+            <span class="text-[11px] text-slate-400">যেমন: example.com</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">ই-কমার্স বা সার্ভিস ওয়েবসাইটের মূল ডোমেইন বিশ্বাসযোগ্য কি না তা পরীক্ষা করুন।</p>
+      </a>
+
+      <a href="/search?category=url" class="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-royal/50 hover:shadow-card transition group">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-50 to-purple-100 text-indigo-600 flex items-center justify-center">
+            <i class="fa-solid fa-link"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-sm group-hover:text-royal transition">Website Link / URL</h3>
+            <span class="text-[11px] text-slate-400">যেমন: https://site.com/pay</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">সন্দেহজনক ফিশিং বা অফার লিংকে ক্লিক করার আগে রিপোর্ট আছে কি না দেখুন।</p>
+      </a>
+
+      <a href="/search?category=telegram" class="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-royal/50 hover:shadow-card transition group">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-50 to-cyan-100 text-sky-600 flex items-center justify-center">
+            <i class="fa-brands fa-telegram"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-sm group-hover:text-royal transition">Telegram Channel</h3>
+            <span class="text-[11px] text-slate-400">যেমন: @channel_bd</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">ট্রেডিং, এয়ারড্রপ বা জব চ্যানেলে লেনদেনের আগে কমিউনিটি রিভিউ পড়ুন।</p>
+      </a>
+
+      <a href="/search?category=bkash" class="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-royal/50 hover:shadow-card transition group">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-50 to-rose-100 text-pink-600 flex items-center justify-center">
+            <i class="fa-solid fa-wallet"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-sm group-hover:text-royal transition">bKash Number</h3>
+            <span class="text-[11px] text-slate-400">যেমন: 017xxxxxxxx</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">বিকাশে টাকা পাঠানোর আগে নম্বরটির বিরুদ্ধে পূর্বে কোনো অভিযোগ আছে কি না দেখুন।</p>
+      </a>
+
+      <a href="/search?category=nagad" class="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-royal/50 hover:shadow-card transition group">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-50 to-amber-100 text-orange-600 flex items-center justify-center">
+            <i class="fa-solid fa-money-bill-wave"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-sm group-hover:text-royal transition">Nagad Number</h3>
+            <span class="text-[11px] text-slate-400">যেমন: 018xxxxxxxx</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">নগদ পার্সোনাল বা মার্চেন্ট নম্বরে লেনদেনের আগে নম্বরটির ইতিহাস যাচাই করুন।</p>
+      </a>
+
+      <a href="/search?category=rocket" class="bg-white rounded-2xl border border-slate-200/80 p-5 hover:border-royal/50 hover:shadow-card transition group">
+        <div class="flex items-center gap-3 mb-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-50 to-fuchsia-100 text-purple-600 flex items-center justify-center">
+            <i class="fa-solid fa-bolt"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-navy text-sm group-hover:text-royal transition">Rocket Number</h3>
+            <span class="text-[11px] text-slate-400">যেমন: 017xxxxxxxx</span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">রকেট পেমেন্ট নম্বরের ট্রাস্ট স্ট্যাটাস ও রিপোর্ট হিস্ট্রি এক ক্লিকে দেখে নিন।</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       4. HOW IT WORKS (Clean 3-Step Editorial Flow + SVG Icons)
+       ========================================================= -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-10 reveal-block">
     <div class="max-w-xl mb-8">
       <p class="text-xs font-bold text-royal uppercase tracking-wider mb-1">কীভাবে কাজ করে</p>
       <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">মাত্র ৩টি সহজ ধাপে যাচাই করুন</h2>
@@ -238,24 +395,40 @@
 
     <div class="grid md:grid-cols-3 gap-8 divide-y md:divide-y-0 md:divide-x divide-slate-100">
       <div class="pt-4 md:pt-0 md:pr-6">
-        <span class="text-xs font-bold text-slate-400">STEP 01</span>
-        <h3 class="text-base font-bold text-navy mt-1.5 mb-2">সার্চ করে তথ্য দেখুন</h3>
+        <!-- Step 1 SVG -->
+        <svg class="w-10 h-10 mb-3" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="12" fill="#EFF6FF"/>
+          <circle cx="18" cy="18" r="6" stroke="#2563EB" stroke-width="2.2"/>
+          <path d="M22.5 22.5L27 27" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span class="text-[11px] font-bold text-slate-400">STEP 01</span>
+        <h3 class="text-base font-bold text-navy mt-1 mb-2">সার্চ করে তথ্য দেখুন</h3>
         <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-          ক্যাটাগরি নির্বাচন করে ডোমেইন, লিংক, টেলিগ্রাম চ্যানেল বা পেমেন্ট নম্বর খুঁজুন। ডেটাবেজে থাকলে প্রোফাইল দেখাবে, না থাকলে <strong>Not Found</strong> দেখাবে।
+          ক্যাটাগরি নির্বাচন করে ডোমেইন, লিংক, টেলিগ্রাম বা নম্বর খুঁজুন। ডেটাবেজে থাকলে প্রোফাইল দেখাবে, না থাকলে <strong>Not Found</strong> দেখাবে।
         </p>
       </div>
 
       <div class="pt-6 md:pt-0 md:px-6">
-        <span class="text-xs font-bold text-slate-400">STEP 02</span>
-        <h3 class="text-base font-bold text-navy mt-1.5 mb-2">ট্রাস্ট স্কোর ও প্রমাণ পড়ুন</h3>
+        <!-- Step 2 SVG -->
+        <svg class="w-10 h-10 mb-3" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="12" fill="#ECFDF5"/>
+          <path d="M13 24L17.5 19.5L21 23L27 16" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="text-[11px] font-bold text-slate-400">STEP 02</span>
+        <h3 class="text-base font-bold text-navy mt-1 mb-2">ট্রাস্ট স্কোর ও প্রমাণ পড়ুন</h3>
         <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
           প্রোফাইল পেজে কমিউনিটির ভোট, আগের ব্যবহারকারীদের মন্তব্য এবং স্ক্রিনশট প্রমাণ দেখে নিজেই লেনদেনের ঝুঁকি যাচাই করুন।
         </p>
       </div>
 
       <div class="pt-6 md:pt-0 md:pl-6">
-        <span class="text-xs font-bold text-slate-400">STEP 03</span>
-        <h3 class="text-base font-bold text-navy mt-1.5 mb-2">অভিজ্ঞতা শেয়ার ও রিপোর্ট</h3>
+        <!-- Step 3 SVG -->
+        <svg class="w-10 h-10 mb-3" viewBox="0 0 40 40" fill="none">
+          <rect width="40" height="40" rx="12" fill="#F1F5F9"/>
+          <path d="M14 27V13H24L22.5 17L26 21H14" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="text-[11px] font-bold text-slate-400">STEP 03</span>
+        <h3 class="text-base font-bold text-navy mt-1 mb-2">অভিজ্ঞতা শেয়ার ও রিপোর্ট</h3>
         <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
           আপনি নিজে প্রতারণার শিকার হলে প্রমাণসহ রিপোর্ট করুন অথবা ভালো অভিজ্ঞতার পক্ষে ভোট দিয়ে অন্যদের সঠিক সিদ্ধান্ত নিতে সাহায্য করুন।
         </p>
@@ -264,9 +437,59 @@
   </section>
 
   <!-- =========================================================
-       4. RECENT REPORTS TABLE (Like ShopWave Order Table Card)
+       5. TRUST SCORE METHODOLOGY (নিরপেক্ষ মূল্যায়ন পদ্ধতি)
        ========================================================= -->
-  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8">
+  <section class="grid lg:grid-cols-12 gap-6 items-center bg-gradient-to-r from-white via-coldwhite to-[#F0F7FF] rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-9 reveal-block">
+    <div class="lg:col-span-5">
+      <span class="text-xs font-bold text-royal uppercase tracking-wider">স্বচ্ছ স্কোরিং সিস্টেম</span>
+      <h2 class="text-2xl font-extrabold text-navy mt-1 mb-3">Trust Score কীভাবে নির্ধারিত হয়?</h2>
+      <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-4">
+        প্রতিটি প্রোফাইলের স্কোর তৈরি হয় কমিউনিটির পজিটিভ ভোট, সতর্কতা ভোট এবং প্রমাণিত স্ক্যাম রিপোর্টের ওপর ভিত্তি করে। অর্থের বিনিময়ে কোনো ব্যাজ বা স্কোর কেনা যায় না।
+      </p>
+      <a href="/about" class="inline-flex items-center gap-1.5 text-xs font-bold text-royal hover:underline">
+        আমাদের নীতিমালা জানুন &rarr;
+      </a>
+    </div>
+
+    <div class="lg:col-span-7 grid sm:grid-cols-2 gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200/70 p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-navy">Trusted</span>
+          <span class="px-2 py-0.5 rounded-full bg-tealtrust-light text-tealtrust text-[10px] font-bold">৭০–১০০%</span>
+        </div>
+        <p class="text-[11.5px] text-slate-500">কোনো প্রমাণিত অভিযোগ নেই এবং কমিউনিটির অধিকাংশ ভোট পজিটিভ।</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/70 p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-navy">Unverified</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">৩৫–৬৯%</span>
+        </div>
+        <p class="text-[11.5px] text-slate-500">এখনো পর্যাপ্ত তথ্য বা ভোট জমা হয়নি—নিজ দায়িত্বে যাচাই করুন।</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/70 p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-navy">Caution</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-[10px] font-bold">সতর্কতা</span>
+        </div>
+        <p class="text-[11.5px] text-slate-500">প্রাথমিক অভিযোগ বা নেতিবাচক মতামত রয়েছে; লেনদেনে সতর্ক থাকুন।</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/70 p-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-navy">Scam Alert</span>
+          <span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">০–৩৪%</span>
+        </div>
+        <p class="text-[11.5px] text-slate-500">একাধিক স্ক্যাম রিপোর্ট ও প্রমাণ রয়েছে—লেনদেন অত্যন্ত ঝুঁকিপূর্ণ।</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       6. RECENT REPORTS TABLE (Clean ShopWave Order Table Style)
+       ========================================================= -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8 reveal-block">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <div>
         <h2 class="text-lg sm:text-xl font-extrabold text-navy">সাম্প্রতিক স্ক্যাম রিপোর্ট</h2>
@@ -323,9 +546,9 @@
   </section>
 
   <!-- =========================================================
-       5. CLEAN FAQ ACCORDION (MINIMAL)
+       7. CLEAN FAQ ACCORDION
        ========================================================= -->
-  <section class="max-w-3xl mx-auto">
+  <section class="max-w-3xl mx-auto reveal-block">
     <div class="text-center mb-6">
       <h2 class="text-xl sm:text-2xl font-extrabold text-navy">সাধারণ জিজ্ঞাসা</h2>
       <p class="text-xs text-slate-500 mt-1">OpenProof সম্পর্কে প্রয়োজনীয় কিছু প্রশ্নের উত্তর।</p>
@@ -353,24 +576,24 @@
   </section>
 
   <!-- =========================================================
-       6. CLEAN MINIMAL LIGHT SAAS CTA (NO DARK/SLOP GRADIENTS)
+       8. SOFT GRADIENT LIGHT SAAS CTA (Clean, Classy, SVG Accent)
        ========================================================= -->
-  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-8 sm:p-12 text-center">
-    <div class="max-w-xl mx-auto">
+  <section class="rounded-3xl border border-blue-100 shadow-card p-8 sm:p-12 text-center relative overflow-hidden bg-gradient-to-br from-[#EFF6FF] via-white to-[#ECFDF5] reveal-block">
+    <div class="max-w-xl mx-auto relative z-10">
       <p class="text-xs font-bold text-royal uppercase tracking-wider mb-2">OpenProof Community</p>
       <h2 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight mb-3">
         সচেতন থাকুন, অনলাইন লেনদেন নিরাপদ রাখুন
       </h2>
-      <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
+      <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-7">
         কোনো ওয়েবসাইট বা পেমেন্ট নম্বরে টাকা পাঠানোর আগে যাচাই করুন এবং প্রতারণার শিকার হলে প্রমাণসহ রিপোর্ট করুন।
       </p>
       <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
         <a href="/search"
-           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-royal hover:bg-royal-dark text-white text-sm font-semibold transition shadow-sm">
+           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-royal to-blue-500 hover:from-royal-dark hover:to-royal text-white text-sm font-semibold transition shadow-pill">
           ট্রাস্ট চেকার খুলুন
         </a>
         <a href="/reports"
-           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-coldwhite hover:bg-slate-100 text-navy border border-slate-200 text-sm font-semibold transition">
+           class="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-coldwhite text-navy border border-slate-200 text-sm font-semibold transition">
           স্ক্যাম রিপোর্ট দিন
         </a>
       </div>
@@ -381,6 +604,23 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
+    // Smooth Scroll Reveal
+    const reveals = document.querySelectorAll(".reveal-block");
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach((el) => observer.observe(el));
+    } else {
+      reveals.forEach((el) => el.classList.add("is-visible"));
+    }
+
+    // FAQ Accordion
     document.querySelectorAll(".faq-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const item = btn.closest(".faq-item");
