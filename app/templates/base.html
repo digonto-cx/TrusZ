@@ -24,7 +24,7 @@
           boxShadow: {
             card: '0 4px 20px -2px rgba(15, 23, 42, 0.04)',
             pill: '0 8px 18px -4px rgba(37, 99, 235, 0.35)',
-            navfloat: '0 10px 30px -5px rgba(15, 23, 42, 0.12)'
+            dock: '0 14px 36px -6px rgba(15, 23, 42, 0.14)'
           }
         }
       }
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     body {
-      background-color: #F8FAFC; /* Cold White Background */
+      background-color: #F8FAFC; /* Cold White */
       font-family: 'Plus Jakarta Sans', 'Anek Bangla', system-ui, sans-serif;
     }
     .nav-active-pill {
@@ -51,29 +51,28 @@
 </head>
 <body class="bg-coldwhite text-navy min-h-screen flex flex-col md:flex-row antialiased">
 
+  {% set nav_items = [
+    ('home', '/', 'fa-house', 'হোম'),
+    ('search', '/search', 'fa-magnifying-glass', 'ট্রাস্ট চেকার'),
+    ('websites', '/search?category=domain', 'fa-globe', 'ওয়েবসাইট ও ডোমেইন'),
+    ('payments', '/search?category=bkash', 'fa-wallet', 'পেমেন্ট নম্বর যাচাই'),
+    ('telegram', '/search?category=telegram', 'fa-paper-plane', 'টেলিগ্রাম চ্যানেল'),
+    ('community', '/community', 'fa-comments', 'কমিউনিটি রিভিউ'),
+    ('reports', '/reports', 'fa-flag', 'স্ক্যাম রিপোর্ট'),
+    ('trusted', '/trusted', 'fa-trophy', 'বিশ্বস্ত তালিকা (শীঘ্রই)'),
+    ('coming_soon', '/coming-soon', 'fa-hourglass-half', 'আসছে সামনে'),
+    ('about', '/about', 'fa-circle-info', 'আমাদের সম্পর্কে'),
+  ] %}
+
   <!-- Desktop Sidebar -->
   <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
-    <!-- Direct Logo Only -->
     <a href="/" class="h-16 flex items-center px-6 border-b border-slate-100">
       <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
            alt="OpenProof"
            class="h-10 w-auto object-contain" />
     </a>
 
-    <!-- Navigation -->
     <nav class="flex-1 overflow-y-auto px-3.5 py-4 space-y-1 text-[14px] font-medium">
-      {% set nav_items = [
-        ('home', '/', 'fa-house', 'হোম'),
-        ('search', '/search', 'fa-magnifying-glass', 'ট্রাস্ট চেকার'),
-        ('websites', '/search?category=domain', 'fa-globe', 'ওয়েবসাইট ও ডোমেইন'),
-        ('payments', '/search?category=bkash', 'fa-wallet', 'পেমেন্ট নম্বর যাচাই'),
-        ('telegram', '/search?category=telegram', 'fa-paper-plane', 'টেলিগ্রাম চ্যানেল'),
-        ('community', '/community', 'fa-comments', 'কমিউনিটি রিভিউ'),
-        ('reports', '/reports', 'fa-flag', 'স্ক্যাম রিপোর্ট'),
-        ('trusted', '/trusted', 'fa-trophy', 'বিশ্বস্ত তালিকা (শীঘ্রই)'),
-        ('coming_soon', '/coming-soon', 'fa-hourglass-half', 'আসছে সামনে'),
-        ('about', '/about', 'fa-circle-info', 'আমাদের সম্পর্কে'),
-      ] %}
       {% for key, href, icon, label in nav_items %}
       <a href="{{ href }}"
          class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all {{ 'nav-active-pill font-semibold' if active_nav == key else 'text-slate-600 hover:bg-coldwhite hover:text-navy' }}">
@@ -93,7 +92,6 @@
       {% endif %}
     </nav>
 
-    <!-- Bottom Sidebar Stay Safe Card -->
     <div class="p-3.5">
       <div class="bg-coldwhite border border-slate-200/80 rounded-2xl p-4 text-center">
         <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
@@ -105,19 +103,62 @@
     </div>
   </aside>
 
+  <!-- Mobile Slide-Over Toggle Menu Drawer -->
+  <div id="mobileDrawerOverlay" onclick="toggleMobileDrawer(false)"
+       class="fixed inset-0 bg-navy/40 backdrop-blur-xs z-40 hidden md:hidden"></div>
+
+  <aside id="mobileDrawer"
+         class="fixed top-0 left-0 bottom-0 w-72 bg-white z-50 transform -translate-x-full transition-transform duration-200 ease-out flex flex-col border-r border-slate-200 md:hidden">
+    <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100">
+      <a href="/" class="flex items-center">
+        <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png" alt="OpenProof" class="h-9 w-auto object-contain" />
+      </a>
+      <button type="button" onclick="toggleMobileDrawer(false)"
+              class="w-9 h-9 rounded-full bg-coldwhite text-slate-500 hover:text-navy flex items-center justify-center">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3.5 py-4 space-y-1 text-[14px] font-medium">
+      {% for key, href, icon, label in nav_items %}
+      <a href="{{ href }}"
+         class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all {{ 'nav-active-pill font-semibold' if active_nav == key else 'text-slate-600 hover:bg-coldwhite hover:text-navy' }}">
+        <i class="fa-solid {{ icon }} w-4 text-center {{ 'text-white' if active_nav == key else 'text-slate-500' }}"></i>
+        <span>{{ label }}</span>
+      </a>
+      {% endfor %}
+
+      {% if user and user.is_admin %}
+      <div class="pt-2 mt-2 border-t border-slate-100">
+        <a href="/admin"
+           class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition {{ 'nav-active-pill font-semibold' if active_nav == 'admin' else 'text-royal bg-royal-light' }}">
+          <i class="fa-solid fa-sliders w-4 text-center"></i>
+          <span>অ্যাডমিন প্যানেল</span>
+        </a>
+      </div>
+      {% endif %}
+    </nav>
+  </aside>
+
   <!-- Main Content Wrapper -->
   <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-24 md:pb-0 bg-coldwhite">
 
     <!-- Top Header Bar -->
-    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <!-- Mobile Direct Logo Only -->
-      <a href="/" class="md:hidden flex items-center shrink-0">
-        <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
-             alt="OpenProof"
-             class="h-8 w-auto object-contain" />
-      </a>
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Left: Mobile Toggle Menu Button + Direct Logo -->
+      <div class="flex items-center gap-2.5 md:hidden">
+        <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Menu"
+                class="w-10 h-10 rounded-xl bg-coldwhite hover:bg-slate-100 border border-slate-200/80 text-navy flex items-center justify-center transition">
+          <i class="fa-solid fa-bars text-base"></i>
+        </button>
+        <a href="/" class="flex items-center shrink-0">
+          <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
+               alt="OpenProof"
+               class="h-8 w-auto object-contain" />
+        </a>
+      </div>
 
-      <!-- Global Quick Search with Ctrl+K -->
+      <!-- Global Quick Search with Ctrl+K (Desktop) -->
       <form action="/search" method="GET" class="hidden sm:flex items-center flex-1 max-w-md bg-coldwhite border border-slate-200 rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-royal focus-within:bg-white transition">
         <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
         <input id="globalSearchInput" type="text" name="q" placeholder="ওয়েবসাইট, নম্বর বা টেলিগ্রাম চ্যানেল খুঁজুন..."
@@ -134,7 +175,7 @@
             <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
           </a>
 
-          <!-- User Profile Pill (Logout আইকন ছাড়া) -->
+          <!-- User Profile Pill (Logout ছাড়া) -->
           <a href="{{ '/admin' if user.is_admin else '/' }}"
              class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-coldwhite border border-slate-200/80 hover:border-royal/40 transition">
             <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase">
@@ -145,7 +186,7 @@
         {% else %}
           <!-- লগইন না থাকলে: Notification Hide + শুধুমাত্র Account Icon -->
           <a href="/login"
-             title="লগইন / অ্যাকাউন্ট তৈরি করুন"
+             title="লগইন / অ্যাকাউন্ট"
              aria-label="Account"
              class="w-10 h-10 rounded-full bg-royal-light hover:bg-royal text-royal hover:text-white border border-blue-200/70 flex items-center justify-center transition shadow-2xs">
             <i class="fa-regular fa-user text-base"></i>
@@ -158,7 +199,7 @@
       {% block content %}{% endblock %}
     </main>
 
-    <!-- Footer (Direct Logo Only + Clean Cold White Multi-Column) -->
+    <!-- Footer -->
     <footer class="bg-white border-t border-slate-200/80 mt-10">
       <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
@@ -221,40 +262,48 @@
     </footer>
   </div>
 
-  <!-- সুন্দর Floating App-Style Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-3 inset-x-3 z-30 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-navfloat px-2 py-1.5 grid grid-cols-5 gap-1">
-    <a href="/"
-       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav == 'home' else 'text-slate-500 hover:text-navy' }}">
-      <i class="fa-solid fa-house text-[15px] mb-0.5"></i>
-      <span class="text-[10.5px] leading-none">হোম</span>
+  <!-- ছবির মতো Minimal Floating Pill Mobile Bottom Navigation (Home, Search Highlighted, Report, Profile) -->
+  <nav class="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur-md border border-slate-200/70 rounded-full shadow-dock px-2.5 py-2 flex items-center gap-2">
+    <!-- 1. Home -->
+    <a href="/" aria-label="Home"
+       class="w-12 h-11 rounded-2xl flex items-center justify-center transition-all {{ 'bg-slate-100 text-navy' if active_nav == 'home' else 'text-slate-400 hover:text-navy' }}">
+      <i class="fa-solid fa-shield-halved text-lg"></i>
     </a>
 
-    <a href="/search"
-       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav in ('search','websites','telegram','payments') else 'text-slate-500 hover:text-navy' }}">
-      <i class="fa-solid fa-magnifying-glass text-[15px] mb-0.5"></i>
-      <span class="text-[10.5px] leading-none">যাচাই</span>
+    <!-- 2. Search (সবসময় Highlighted Pill) -->
+    <a href="/search" aria-label="Search"
+       class="h-11 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-sm {{ 'bg-royal text-white shadow-pill' if active_nav in ('search','websites','telegram','payments') else 'bg-navy text-white hover:bg-royal' }}">
+      <i class="fa-solid fa-magnifying-glass text-base"></i>
+      <span class="text-xs font-bold">যাচাই</span>
     </a>
 
-    <!-- Center Highlighted Report Button -->
-    <a href="/reports"
-       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'nav-active-pill font-bold' if active_nav == 'reports' else 'bg-red-50 text-red-600 font-semibold hover:bg-red-100/70' }}">
-      <i class="fa-solid fa-flag text-[15px] mb-0.5"></i>
-      <span class="text-[10.5px] leading-none">রিপোর্ট</span>
+    <!-- 3. Report -->
+    <a href="/reports" aria-label="Reports"
+       class="w-12 h-11 rounded-2xl flex items-center justify-center transition-all {{ 'bg-slate-100 text-navy' if active_nav == 'reports' else 'text-slate-400 hover:text-navy' }}">
+      <i class="fa-solid fa-bolt text-lg"></i>
     </a>
 
-    <a href="/trusted"
-       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav == 'trusted' else 'text-slate-500 hover:text-navy' }}">
-      <i class="fa-solid fa-trophy text-[15px] mb-0.5"></i>
-      <span class="text-[10.5px] leading-none">বিশ্বস্ত</span>
-    </a>
-
-    <a href="/community"
-       class="flex flex-col items-center justify-center py-1.5 rounded-xl transition-all {{ 'bg-royal-light text-royal font-bold' if active_nav == 'community' else 'text-slate-500 hover:text-navy' }}">
-      <i class="fa-solid fa-comments text-[15px] mb-0.5"></i>
-      <span class="text-[10.5px] leading-none">রিভিউ</span>
+    <!-- 4. Profile -->
+    <a href="{{ '/admin' if (user and user.is_admin) else ('/community' if user else '/login') }}" aria-label="Profile"
+       class="w-12 h-11 rounded-2xl flex items-center justify-center transition-all {{ 'bg-slate-100 text-navy' if active_nav in ('auth','admin','community') else 'text-slate-400 hover:text-navy' }}">
+      <i class="fa-solid fa-user text-lg"></i>
     </a>
   </nav>
 
+  <script>
+    function toggleMobileDrawer(open) {
+      const drawer = document.getElementById('mobileDrawer');
+      const overlay = document.getElementById('mobileDrawerOverlay');
+      if (!drawer || !overlay) return;
+      if (open) {
+        drawer.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+  </script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>
