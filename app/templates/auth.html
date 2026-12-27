@@ -1,19 +1,144 @@
 {% extends "base.html" %}
+{% block title %}{{ 'লগইন' if mode == 'login' else 'নতুন অ্যাকাউন্ট' }} — OpenProof{% endblock %}
 {% block content %}
-<div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 mt-6">
-  <h1 class="text-2xl font-bold text-navy mb-1">{{ 'Login to TrustVerify' if mode == 'login' else 'Create Free Account' }}</h1>
-  <p class="text-xs text-slate-500 mb-5">কমিউনিটি ভোটিং ও স্ক্যাম রিপোর্ট করতে লগইন করুন।</p>
-  {% if error %}<div class="mb-4 p-3 rounded-xl bg-red-50 text-red-600 text-xs">{{ error }}</div>{% endif %}
-  <form action="{{ '/auth/login' if mode == 'login' else '/auth/register' }}" method="POST" class="space-y-4">
-    <input type="email" name="email" required placeholder="Email Address" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-    <input type="password" name="password" required placeholder="Password" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm" />
-    <button type="submit" class="w-full bg-royal hover:bg-royal-dark text-white font-semibold py-3 rounded-xl text-sm">
-      {{ 'Login' if mode == 'login' else 'Register' }}
-    </button>
-  </form>
-  <p class="text-xs text-center text-slate-500 mt-4">
-    {% if mode == 'login' %}অ্যাকাউন্ট নেই? <a href="/register" class="text-royal font-semibold">Register</a>
-    {% else %}অ্যাকাউন্ট আছে? <a href="/login" class="text-royal font-semibold">Login</a>{% endif %}
-  </p>
+
+<div class="max-w-md mx-auto my-6 bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8">
+
+  {% if mode == 'verify_notice' %}
+    <!-- ইমেইল পাঠানোর পর ভেরিফিকেশন নোটিশ -->
+    <div class="text-center py-4">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-royal-light text-royal flex items-center justify-center text-3xl">
+        <i class="fa-solid fa-envelope-circle-check"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-navy mb-2">আপনার ইমেইল যাচাই করুন</h1>
+      <p class="text-sm text-slate-600 leading-relaxed mb-4">
+        আমরা <strong class="text-royal">{{ verify_email }}</strong> ঠিকানায় একটি কনফার্মেশন লিংক পাঠিয়েছি। অনুগ্রহ করে ইনবক্স (বা স্প্যাম ফোল্ডার) চেক করে লিংকে ক্লিক করুন।
+      </p>
+      <div class="p-3.5 rounded-2xl bg-coldwhite border border-slate-200 text-xs text-slate-500 mb-5">
+        ইমেইল ভুল হলে <a href="/register" class="text-royal font-semibold underline">আবার সঠিক ইমেইল দিয়ে সাইনআপ</a> করুন অথবা Google দিয়ে লগইন করুন।
+      </div>
+      <a href="/auth/google/login"
+         class="w-full py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center gap-2.5 transition">
+        <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5" />
+        Continue with Google
+      </a>
+    </div>
+
+  {% else %}
+    <!-- Login / Signup Toggle Header -->
+    <div class="text-center mb-6">
+      <h1 class="text-2xl font-extrabold text-navy">
+        {{ 'OpenProof-এ লগইন করুন' if mode == 'login' else 'নতুন অ্যাকাউন্ট তৈরি করুন' }}
+      </h1>
+      <p class="text-xs text-slate-500 mt-1">
+        কমিউনিটি ভোটিং, রিভিউ ও স্ক্যাম রিপোর্ট জমা দিতে যুক্ত হোন।
+      </p>
+    </div>
+
+    {% if error %}
+    <div class="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-xs font-medium leading-relaxed">
+      <i class="fa-solid fa-circle-exclamation mr-1"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Continue with Google Button -->
+    <a href="/auth/google/login"
+       class="w-full py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center gap-2.5 shadow-2xs transition mb-5">
+      <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5" />
+      <span>Continue with Google</span>
+    </a>
+
+    <div class="relative flex items-center justify-center mb-5">
+      <div class="border-t border-slate-200 w-full"></div>
+      <span class="bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase shrink-0">অথবা ইমেইল দিয়ে</span>
+      <div class="border-t border-slate-200 w-full"></div>
+    </div>
+
+    {% if mode == 'login' %}
+    <!-- LOGIN FORM -->
+    <form action="/auth/login" method="POST" class="space-y-4">
+      <div>
+        <label class="text-xs font-bold text-navy">ইমেইল ঠিকানা</label>
+        <input type="email" name="email" required placeholder="you@example.com"
+               class="w-full mt-1.5 bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-navy">পাসওয়ার্ড</label>
+        <input type="password" name="password" required placeholder="••••••••"
+               class="w-full mt-1.5 bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+      </div>
+      <button type="submit"
+              class="w-full bg-royal hover:bg-royal-dark text-white font-semibold py-3 rounded-xl text-sm shadow-pill transition">
+        লগইন করুন
+      </button>
+    </form>
+
+    {% else %}
+    <!-- SIGNUP FORM (Name, Email, Password + Pre-Send Email Check Modal) -->
+    <form id="signupForm" action="/auth/register" method="POST" class="space-y-4">
+      <div>
+        <label class="text-xs font-bold text-navy">আপনার পুরো নাম</label>
+        <input type="text" name="full_name" id="signupName" required placeholder="যেমন: তানভীর আহমেদ"
+               class="w-full mt-1.5 bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-navy">ইমেইল ঠিকানা</label>
+        <input type="email" name="email" id="signupEmail" required placeholder="you@example.com"
+               class="w-full mt-1.5 bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-navy">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+        <input type="password" name="password" id="signupPass" minlength="6" required placeholder="••••••••"
+               class="w-full mt-1.5 bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+      </div>
+      <button type="button" onclick="openEmailConfirmModal()"
+              class="w-full bg-royal hover:bg-royal-dark text-white font-semibold py-3 rounded-xl text-sm shadow-pill transition">
+        সাইনআপ করুন
+      </button>
+    </form>
+
+    <!-- ইমেইল সঠিক কি না তা যাচাইয়ের কনফার্মেশন পপআপ -->
+    <div id="emailConfirmModal" class="hidden fixed inset-0 bg-navy/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-royal-light text-royal flex items-center justify-center text-xl">
+          <i class="fa-solid fa-envelope"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-navy mb-2">ইমেইলটি যাচাই করুন</h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+          আপনার <strong id="confirmEmailPreview" class="text-royal break-all"></strong> ইমেইলে একটি কনফার্মেশন লিংক পাঠানো হবে। আপনার ইমেইলটি কি সঠিক?
+        </p>
+        <div class="flex gap-2.5">
+          <button type="button" onclick="document.getElementById('emailConfirmModal').classList.add('hidden')"
+                  class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold">
+            পরিবর্তন করুন
+          </button>
+          <button type="button" onclick="document.getElementById('signupForm').submit()"
+                  class="flex-1 py-2.5 rounded-xl bg-royal hover:bg-royal-dark text-white text-xs font-semibold shadow-sm">
+            হ্যাঁ, লিংক পাঠান
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function openEmailConfirmModal() {
+        const form = document.getElementById('signupForm');
+        if (!form.reportValidity()) return;
+        const emailVal = document.getElementById('signupEmail').value.trim();
+        document.getElementById('confirmEmailPreview').textContent = emailVal;
+        document.getElementById('emailConfirmModal').classList.remove('hidden');
+      }
+    </script>
+    {% endif %}
+
+    <p class="text-xs text-center text-slate-500 mt-5">
+      {% if mode == 'login' %}
+        অ্যাকাউন্ট নেই? <a href="/register" class="text-royal font-bold hover:underline">নতুন অ্যাকাউন্ট খুলুন</a>
+      {% else %}
+        আগেই অ্যাকাউন্ট আছে? <a href="/login" class="text-royal font-bold hover:underline">লগইন করুন</a>
+      {% endif %}
+    </p>
+  {% endif %}
 </div>
+
 {% endblock %}
