@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}TrustVerify — অনলাইনে কাকে বিশ্বাস করবেন তা জানুন{% endblock %}</title>
+  <title>{% block title %}OpenProof — অনলাইনে কাকে বিশ্বাস করবেন তা জানুন{% endblock %}</title>
 
-  <!-- বাংলা প্রিমিয়াম গুগল ফন্ট: Hind Siliguri + Noto Sans Bengali -->
+  <!-- ২টি ফন্ট: বাংলা (Anek Bangla) + আধুনিক ইংরেজি (Plus Jakarta Sans) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -18,10 +18,11 @@
           colors: {
             royal: { DEFAULT: '#2563EB', dark: '#1D4ED8', light: '#EFF6FF' },
             navy: { DEFAULT: '#0F172A', soft: '#1E293B' },
-            tealtrust: { DEFAULT: '#10B981', light: '#ECFDF5' }
+            tealtrust: { DEFAULT: '#10B981', light: '#ECFDF5' },
+            coldwhite: { DEFAULT: '#F8FAFC', pure: '#FFFFFF', mist: '#F1F5F9' }
           },
           boxShadow: {
-            card: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            card: '0 4px 20px -2px rgba(15, 23, 42, 0.04)',
             pill: '0 8px 18px -4px rgba(37, 99, 235, 0.35)'
           }
         }
@@ -31,8 +32,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     body {
-      background-color: #F4F7FB;
-      font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+      background-color: #F8FAFC; /* Cold White Background */
+      font-family: 'Plus Jakarta Sans', 'Anek Bangla', system-ui, sans-serif;
     }
     .nav-active-pill {
       background: linear-gradient(90deg, #2563EB 0%, #3B82F6 100%);
@@ -40,23 +41,22 @@
       box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.35);
     }
     .hero-surface {
-      background: radial-gradient(circle at 85% 45%, #DCEBFF 0%, #EEF5FF 42%, #F8FAFF 100%);
+      background: radial-gradient(circle at 85% 45%, #E6F0FF 0%, #F3F8FF 48%, #FFFFFF 100%);
     }
     .community-surface {
-      background: linear-gradient(135deg, #EFF6FF 0%, #E0EEFF 100%);
+      background: linear-gradient(135deg, #F5F9FF 0%, #EBF3FF 100%);
     }
   </style>
 </head>
-<body class="text-navy min-h-screen flex flex-col md:flex-row antialiased">
+<body class="bg-coldwhite text-navy min-h-screen flex flex-col md:flex-row antialiased">
 
   <!-- Desktop Sidebar -->
   <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
-    <!-- Logo -->
-    <a href="/" class="h-16 flex items-center gap-2.5 px-6 border-b border-slate-100">
-      <img src="https://i.ibb.co.com/MkcvCNxw/file-00000000295c8210addac54f6a7e9e3d.png"
-           alt="TrustVerify Logo"
-           class="w-9 h-9 object-contain rounded-lg" />
-      <span class="font-extrabold text-xl tracking-tight text-navy">Trust<span class="text-royal">Verify</span></span>
+    <!-- Direct Logo Only (No Text) -->
+    <a href="/" class="h-16 flex items-center px-6 border-b border-slate-100">
+      <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
+           alt="OpenProof"
+           class="h-10 w-auto object-contain" />
     </a>
 
     <!-- Navigation -->
@@ -75,7 +75,7 @@
       ] %}
       {% for key, href, icon, label in nav_items %}
       <a href="{{ href }}"
-         class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all {{ 'nav-active-pill font-semibold' if active_nav == key else 'text-slate-600 hover:bg-slate-100/80 hover:text-navy' }}">
+         class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all {{ 'nav-active-pill font-semibold' if active_nav == key else 'text-slate-600 hover:bg-coldwhite hover:text-navy' }}">
         <i class="fa-solid {{ icon }} w-4 text-center {{ 'text-white' if active_nav == key else 'text-slate-500' }}"></i>
         <span>{{ label }}</span>
       </a>
@@ -94,7 +94,7 @@
 
     <!-- Bottom Sidebar Stay Safe Card -->
     <div class="p-3.5">
-      <div class="bg-gradient-to-b from-slate-50 to-blue-50/70 border border-blue-100 rounded-2xl p-4 text-center">
+      <div class="bg-coldwhite border border-slate-200/80 rounded-2xl p-4 text-center">
         <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
           <i class="fa-solid fa-shield-check"></i>
         </div>
@@ -105,18 +105,19 @@
   </aside>
 
   <!-- Main Content Wrapper -->
-  <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-20 md:pb-0">
+  <div class="flex-1 md:pl-64 flex flex-col min-h-screen pb-20 md:pb-0 bg-coldwhite">
 
     <!-- Top Header Bar -->
-    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200/70 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <!-- Mobile Logo -->
-      <a href="/" class="md:hidden flex items-center gap-2 shrink-0">
-        <img src="https://i.ibb.co.com/MkcvCNxw/file-00000000295c8210addac54f6a7e9e3d.png" alt="Logo" class="w-8 h-8 object-contain" />
-        <span class="font-bold text-navy text-base">Trust<span class="text-royal">Verify</span></span>
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Mobile Direct Logo Only -->
+      <a href="/" class="md:hidden flex items-center shrink-0">
+        <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
+             alt="OpenProof"
+             class="h-8 w-auto object-contain" />
       </a>
 
       <!-- Global Quick Search with Ctrl+K -->
-      <form action="/search" method="GET" class="hidden sm:flex items-center flex-1 max-w-md bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-royal focus-within:bg-white transition">
+      <form action="/search" method="GET" class="hidden sm:flex items-center flex-1 max-w-md bg-coldwhite border border-slate-200 rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-royal focus-within:bg-white transition">
         <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
         <input id="globalSearchInput" type="text" name="q" placeholder="ওয়েবসাইট, নম্বর বা টেলিগ্রাম চ্যানেল খুঁজুন..."
                class="w-full bg-transparent text-sm text-navy placeholder-slate-400 focus:outline-none" />
@@ -125,13 +126,13 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-3 ml-auto">
-        <a href="/reports" class="relative w-9 h-9 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200/70 flex items-center justify-center text-slate-600 transition" title="সাম্প্রতিক স্ক্যাম সতর্কতা">
+        <a href="/reports" class="relative w-9 h-9 rounded-full bg-coldwhite hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 transition" title="সাম্প্রতিক স্ক্যাম সতর্কতা">
           <i class="fa-regular fa-bell text-base"></i>
           <span class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
         </a>
 
         {% if user %}
-        <div class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-slate-50 border border-slate-200/80">
+        <div class="flex items-center gap-2 pl-2 pr-3 py-1 rounded-full bg-coldwhite border border-slate-200/80">
           <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase">
             {{ user.email[0] }}
           </div>
@@ -152,14 +153,15 @@
       {% block content %}{% endblock %}
     </main>
 
-    <!-- সুন্দর ও আধুনিক মাল্টি-কলাম Footer -->
+    <!-- Footer (Direct Logo Only + Clean Cold White Multi-Column) -->
     <footer class="bg-white border-t border-slate-200/80 mt-10">
       <div class="max-w-7xl mx-auto px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-        <!-- Brand Info -->
+        <!-- Brand Info (Direct Logo Only) -->
         <div>
-          <a href="/" class="flex items-center gap-2.5 mb-3">
-            <img src="https://i.ibb.co.com/MkcvCNxw/file-00000000295c8210addac54f6a7e9e3d.png" alt="Logo" class="w-8 h-8 object-contain rounded-lg" />
-            <span class="font-extrabold text-lg text-navy">Trust<span class="text-royal">Verify</span></span>
+          <a href="/" class="inline-block mb-3">
+            <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
+                 alt="OpenProof"
+                 class="h-9 w-auto object-contain" />
           </a>
           <p class="text-xs text-slate-500 leading-relaxed mb-4">
             অনলাইনে লেনদেন, কেনাকাটা বা কোনো প্ল্যাটফর্মে যুক্ত হওয়ার আগে কমিউনিটির অভিজ্ঞতা ও বাস্তব তথ্যের মাধ্যমে সত্যতা যাচাই করুন।
@@ -193,7 +195,7 @@
           </ul>
         </div>
 
-        <!-- কমিউনিটি সাপোর্ট -->
+        <!-- নিরাপত্তা ও নীতিমালা -->
         <div>
           <h4 class="font-bold text-sm text-navy mb-3">নিরাপত্তা ও নীতিমালা</h4>
           <p class="text-xs text-slate-500 leading-relaxed mb-3">
@@ -206,9 +208,9 @@
       </div>
 
       <!-- Bottom Copyright Bar -->
-      <div class="border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+      <div class="border-t border-slate-100 bg-coldwhite px-6 py-4">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
-          <p>&copy; ২০২৫ <strong class="text-navy">TrustVerify</strong> — সর্বস্বত্ব সংরক্ষিত।</p>
+          <p>&copy; ২০২৫ <strong class="text-navy">OpenProof</strong> — সর্বস্বত্ব সংরক্ষিত।</p>
           <div class="flex items-center gap-4">
             <a href="/about" class="hover:text-royal">আমাদের সম্পর্কে</a>
             <a href="/coming-soon" class="hover:text-royal">রোডম্যাপ</a>
