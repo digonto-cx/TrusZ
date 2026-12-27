@@ -10,14 +10,13 @@ class Settings(BaseSettings):
     ADMIN_EMAIL: str = os.getenv("ADMIN_EMAIL", "admin@gmail.com")
 
     SITE_URL: str = os.getenv("SITE_URL", "https://openproof.site")
+    EMAIL_SIGNUP_ENABLED: bool = os.getenv("EMAIL_SIGNUP_ENABLED", "false").lower() == "true"
 
-    # Brevo Config
     BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "")
     BREVO_SENDER_EMAIL: str = os.getenv("BREVO_SENDER_EMAIL", "noreply@openproof.site")
     BREVO_SENDER_NAME: str = os.getenv("BREVO_SENDER_NAME", "OpenProof")
     BREVO_DAILY_LIMIT: int = 290
 
-    # Direct Google OAuth (openproof.site দেখানোর জন্য)
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
