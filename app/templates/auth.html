@@ -1,84 +1,57 @@
 {% extends "base.html" %}
-{% block title %}{{ 'লগইন' if mode == 'login' else 'নতুন অ্যাকাউন্ট' }} — OpenProof{% endblock %}
+{% block title %}{{ 'সাইন ইন' if mode == 'login' else 'নতুন অ্যাকাউন্ট' }} — OpenProof{% endblock %}
 {% block content %}
 
-<div class="max-w-4xl mx-auto my-4 sm:my-8 bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden grid md:grid-cols-12">
-
-  <!-- Left Branding Panel (Cold Sky Surface) -->
-  <div class="md:col-span-5 hero-surface p-6 sm:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200/70">
-    <div>
-      <a href="/" class="inline-block mb-6">
-        <img src="https://i.ibb.co.com/V0z7yb0q/file-00000000f5dc9211a798f37cab684c17.png"
-             alt="OpenProof"
-             class="h-10 w-auto object-contain" />
-      </a>
-      <h2 class="text-xl sm:text-2xl font-extrabold text-navy leading-snug mb-2">
-        নিরাপদ অনলাইন লেনদেনের জন্য একসাথে
-      </h2>
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6">
-        সন্দেহজনক ওয়েবসাইট, টেলিগ্রাম চ্যানেল ও পেমেন্ট নম্বরের বিরুদ্ধে আপনার অভিজ্ঞতা শেয়ার করে অন্যদের সুরক্ষিত রাখুন।
-      </p>
-
-      <div class="space-y-3 text-xs text-slate-700">
-        <div class="flex items-center gap-2.5 bg-white/80 px-3.5 py-2.5 rounded-xl border border-blue-100/70">
-          <span class="w-7 h-7 rounded-lg bg-royal-light text-royal flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-shield-check"></i>
-          </span>
-          <span class="font-medium">১ ক্লিকে নিরাপদ Google লগইন</span>
-        </div>
-        <div class="flex items-center gap-2.5 bg-white/80 px-3.5 py-2.5 rounded-xl border border-blue-100/70">
-          <span class="w-7 h-7 rounded-lg bg-tealtrust-light text-tealtrust flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-flag"></i>
-          </span>
-          <span class="font-medium">প্রমাণসহ স্ক্যাম রিপোর্ট জমা দিন</span>
-        </div>
-        <div class="flex items-center gap-2.5 bg-white/80 px-3.5 py-2.5 rounded-xl border border-blue-100/70">
-          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <i class="fa-solid fa-comments"></i>
-          </span>
-          <span class="font-medium">রিভিউ ও কমিউনিটি ভোটিংয়ে অংশ নিন</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-6 pt-4 border-t border-blue-100 text-[11px] text-slate-500 flex items-center gap-1.5">
-      <i class="fa-solid fa-lock text-royal"></i>
-      <span>আপনার তথ্য সম্পূর্ণ নিরাপদ ও সুরক্ষিত থাকে।</span>
-    </div>
-  </div>
-
-  <!-- Right Auth Form Panel -->
-  <div class="md:col-span-7 p-6 sm:p-9 flex flex-col justify-center">
+<div class="min-h-[75vh] flex items-center justify-center py-4 sm:py-8">
+  <div class="w-full max-w-[420px] bg-white rounded-[28px] border border-slate-200/80 shadow-card p-6 sm:p-8 relative">
 
     {% if mode == 'verify_notice' %}
-      <!-- ইমেইল ভেরিফিকেশন নোটিশ -->
-      <div class="text-center py-4">
-        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-royal-light text-royal flex items-center justify-center text-3xl">
+      <!-- Top Row -->
+      <div class="flex items-center justify-between mb-6">
+        <span class="text-xs font-bold text-royal">OpenProof ভেরিফিকেশন</span>
+        <a href="/" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-navy flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </a>
+      </div>
+
+      <div class="text-center py-3">
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-royal-light text-royal flex items-center justify-center text-2xl">
           <i class="fa-solid fa-envelope-circle-check"></i>
         </div>
         <h1 class="text-2xl font-extrabold text-navy mb-2">আপনার ইমেইল যাচাই করুন</h1>
-        <p class="text-sm text-slate-600 leading-relaxed mb-5">
-          আমরা <strong class="text-royal break-all">{{ verify_email }}</strong> ঠিকানায় একটি কনফার্মেশন লিংক পাঠিয়েছি। অনুগ্রহ করে ইনবক্স বা স্প্যাম ফোল্ডার চেক করে লিংকে ক্লিক করুন।
+        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
+          আমরা <strong class="text-navy break-all">{{ verify_email }}</strong> ঠিকানায় একটি কনফার্মেশন লিংক পাঠিয়েছি। ইনবক্স বা স্প্যাম ফোল্ডার থেকে লিংকে ক্লিক করুন।
         </p>
+
         <a href="/auth/google/login"
-           class="w-full py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center gap-2.5 transition">
-          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5" />
+           class="w-full py-3.5 px-5 rounded-full bg-navy hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition mb-3">
+          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-4 h-4 bg-white rounded-full p-0.5" />
           <span>Continue with Google</span>
+        </a>
+        <a href="/login"
+           class="w-full py-3 px-5 rounded-full border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center transition">
+          লগইন পেজে ফিরে যান
         </a>
       </div>
 
     {% else %}
-      <!-- Top Segmented Tabs (লগইন | নতুন অ্যাকাউন্ট) -->
-      <div class="grid grid-cols-2 bg-coldwhite p-1 rounded-2xl border border-slate-200/80 mb-6">
-        <a href="/login"
-           class="text-center py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {{ 'bg-white text-royal shadow-xs border border-slate-200/60' if mode == 'login' else 'text-slate-500 hover:text-navy' }}">
-          লগইন করুন
-        </a>
-        <a href="/register"
-           class="text-center py-2.5 rounded-xl text-xs sm:text-sm font-bold transition {{ 'bg-white text-royal shadow-xs border border-slate-200/60' if mode == 'register' else 'text-slate-500 hover:text-navy' }}">
-          নতুন অ্যাকাউন্ট
+      <!-- Top Row: Brand Eyebrow + Close (X) Button (ছবির মতো) -->
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-xs font-bold text-royal tracking-wide">OpenProof-এ যুক্ত হোন</span>
+        <a href="/" aria-label="Close"
+           class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-navy flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark text-base"></i>
         </a>
       </div>
+
+      <!-- Bold 2-Line Left-Aligned Heading -->
+      <h1 class="text-2xl sm:text-[28px] font-extrabold text-navy leading-[1.2] tracking-tight mb-6">
+        {% if mode == 'login' %}
+          আপনার অ্যাকাউন্টে<br />সাইন ইন করুন
+        {% else %}
+          নতুন অ্যাকাউন্ট<br />তৈরি করুন
+        {% endif %}
+      </h1>
 
       {% if error %}
       <div class="mb-4 p-3.5 rounded-2xl bg-red-50 border border-red-100 text-red-600 text-xs font-medium leading-relaxed flex items-start gap-2">
@@ -88,133 +61,151 @@
       {% endif %}
 
       {% if mode == 'login' %}
-        <!-- LOGIN VIEW -->
-        <div class="mb-5">
-          <h1 class="text-xl sm:text-2xl font-extrabold text-navy">স্বাগতম! লগইন করুন</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Google অথবা ইমেইল-পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
-        </div>
-
-        <!-- Primary Google Login -->
-        <a href="/auth/google/login"
-           class="w-full py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-coldwhite hover:border-royal/50 text-navy font-bold text-sm flex items-center justify-center gap-2.5 shadow-2xs transition mb-5">
-          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5" />
-          <span>Continue with Google</span>
-        </a>
-
-        <div class="relative flex items-center justify-center mb-5">
-          <div class="border-t border-slate-200 w-full"></div>
-          <span class="bg-white px-3 text-[11px] font-semibold text-slate-400 shrink-0">অথবা ইমেইল দিয়ে</span>
-          <div class="border-t border-slate-200 w-full"></div>
-        </div>
-
+        <!-- LOGIN FORM -->
         <form action="/auth/login" method="POST" class="space-y-4">
           <div>
-            <label class="text-xs font-bold text-navy block mb-1.5">ইমেইল ঠিকানা</label>
-            <div class="relative">
-              <i class="fa-regular fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-              <input type="email" name="email" required placeholder="you@example.com"
-                     class="w-full bg-coldwhite border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal focus:bg-white transition" />
-            </div>
+            <label class="text-xs font-semibold text-slate-600 block mb-1.5">ইমেইল ঠিকানা</label>
+            <input type="email" name="email" required placeholder="you@example.com"
+                   class="w-full bg-coldwhite/60 border border-slate-200 rounded-xl px-4 py-3 text-sm text-navy placeholder-slate-400 focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition" />
           </div>
 
           <div>
-            <label class="text-xs font-bold text-navy block mb-1.5">পাসওয়ার্ড</label>
+            <label class="text-xs font-semibold text-slate-600 block mb-1.5">পাসওয়ার্ড</label>
             <div class="relative">
-              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
               <input type="password" name="password" id="loginPassInput" required placeholder="••••••••"
-                     class="w-full bg-coldwhite border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal focus:bg-white transition" />
+                     class="w-full bg-coldwhite/60 border border-slate-200 rounded-xl pl-4 pr-11 py-3 text-sm text-navy placeholder-slate-400 focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition" />
               <button type="button" onclick="togglePass('loginPassInput', this)"
-                      class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy text-xs">
+                      class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy text-sm">
                 <i class="fa-regular fa-eye"></i>
               </button>
             </div>
           </div>
 
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <label class="inline-flex items-center gap-2 text-slate-500 cursor-pointer">
+              <input type="checkbox" checked class="w-3.5 h-3.5 rounded accent-royal" />
+              <span>মনে রাখুন</span>
+            </label>
+            <a href="/register" class="font-semibold text-slate-500 hover:text-royal transition">নতুন অ্যাকাউন্ট?</a>
+          </div>
+
+          <!-- Primary Royal Blue Pill Button -->
           <button type="submit"
-                  class="w-full bg-royal hover:bg-royal-dark text-white font-bold py-3 rounded-xl text-sm shadow-pill transition flex items-center justify-center gap-2">
-            <span>লগইন করুন</span>
-            <i class="fa-solid fa-arrow-right text-xs"></i>
+                  class="w-full bg-royal hover:bg-royal-dark text-white font-bold py-3.5 rounded-full text-sm shadow-pill transition">
+            Continue
           </button>
         </form>
 
-      {% else %}
-        <!-- SIGNUP VIEW -->
-        <div class="mb-5">
-          <h1 class="text-xl sm:text-2xl font-extrabold text-navy">নতুন অ্যাকাউন্ট খুলুন</h1>
-          <p class="text-xs text-slate-500 mt-0.5">এক ক্লিকে দ্রুত ও নিরাপদে OpenProof-এ যুক্ত হোন।</p>
+        <!-- Divider -->
+        <div class="relative flex items-center justify-center my-5">
+          <div class="border-t border-slate-200 w-full"></div>
+          <span class="bg-white px-3 text-[11px] font-medium text-slate-400 shrink-0">অথবা লগইন করুন</span>
+          <div class="border-t border-slate-200 w-full"></div>
         </div>
 
-        <!-- Continue with Google (সক্রিয় সাইনআপ অপশন) -->
-        <a href="/auth/google/login"
-           class="w-full py-3.5 px-4 rounded-xl bg-royal hover:bg-royal-dark text-white font-bold text-sm flex items-center justify-center gap-3 shadow-pill transition mb-5">
-          <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center">
-            <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-4 h-4" />
-          </span>
-          <span>Continue with Google</span>
-        </a>
+        <!-- Dark Navy Pill: Continue with Google + White Pill: Sign Up -->
+        <div class="space-y-2.5">
+          <a href="/auth/google/login"
+             class="w-full py-3.5 px-5 rounded-full bg-navy hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition">
+            <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+              <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-3.5 h-3.5" />
+            </span>
+            <span>Continue with Google</span>
+          </a>
 
+          <a href="/register"
+             class="w-full py-3 px-5 rounded-full border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center transition">
+            নতুন অ্যাকাউন্ট তৈরি করুন
+          </a>
+        </div>
+
+      {% else %}
+        <!-- SIGNUP VIEW -->
         {% if not email_signup_enabled %}
-          <!-- বর্তমানে Email + Password Sign Up বন্ধ থাকার নোটিশ -->
-          <div class="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 sm:p-5">
-            <div class="flex items-start gap-3">
-              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-pause-circle text-lg"></i>
-              </div>
-              <div>
-                <div class="flex items-center gap-2 mb-1">
-                  <h3 class="font-bold text-sm text-navy">ইমেইল ও পাসওয়ার্ড দিয়ে সাইনআপ বন্ধ আছে</h3>
-                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-[10px] font-bold uppercase">OFF</span>
-                </div>
-                <p class="text-xs text-slate-600 leading-relaxed">
-                  নিরাপত্তা ও স্প্যাম প্রতিরোধের কারণে বর্তমানে ইমেইল-পাসওয়ার্ড দিয়ে নতুন রেজিস্ট্রেশন সাময়িকভাবে বন্ধ রাখা হয়েছে। কোনো ঝামেলা ছাড়াই অ্যাকাউন্ট খুলতে উপরের <strong class="text-royal">Continue with Google</strong> বাটনে ক্লিক করুন।
-                </p>
-              </div>
-            </div>
+          <!-- বর্তমানে ইমেইল-পাসওয়ার্ড দিয়ে Sign Up বন্ধ -->
+          <div class="mb-4">
+            <label class="text-xs font-semibold text-slate-400 block mb-1.5">ইমেইল ঠিকানা</label>
+            <input type="email" disabled placeholder="ইমেইল সাইনআপ সাময়িকভাবে বন্ধ আছে"
+                   class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-400 cursor-not-allowed" />
           </div>
 
-          <!-- Disabled Form Preview (Visual clarity) -->
-          <div class="mt-4 space-y-3 opacity-45 pointer-events-none select-none" aria-hidden="true">
-            <input type="text" disabled placeholder="পুরো নাম (সাময়িকভাবে বন্ধ)"
-                   class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-xs" />
-            <input type="email" disabled placeholder="ইমেইল ঠিকানা (সাময়িকভাবে বন্ধ)"
-                   class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-xs" />
+          <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-xs text-slate-600 leading-relaxed mb-5 flex items-start gap-2.5">
+            <i class="fa-solid fa-circle-info text-amber-500 mt-0.5 shrink-0"></i>
+            <span>বর্তমানে ইমেইল ও পাসওয়ার্ড দিয়ে নতুন সাইনআপ বন্ধ আছে। এক ক্লিকে অ্যাকাউন্ট খুলতে নিচের <strong class="text-navy">Continue with Google</strong> ব্যবহার করুন।</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <a href="/auth/google/login"
+               class="w-full py-3.5 px-5 rounded-full bg-royal hover:bg-royal-dark text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-pill transition">
+              <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-3.5 h-3.5" />
+              </span>
+              <span>Continue with Google</span>
+            </a>
+
+            <div class="relative flex items-center justify-center py-2">
+              <div class="border-t border-slate-200 w-full"></div>
+              <span class="bg-white px-3 text-[11px] font-medium text-slate-400 shrink-0">অথবা</span>
+              <div class="border-t border-slate-200 w-full"></div>
+            </div>
+
+            <a href="/login"
+               class="w-full py-3 px-5 rounded-full border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center transition">
+              ইমেইল দিয়ে সাইন ইন করুন
+            </a>
           </div>
 
         {% else %}
-          <!-- ভবিষ্যতে Email Signup ON করলে এটি দেখাবে -->
-          <div class="relative flex items-center justify-center mb-4">
-            <div class="border-t border-slate-200 w-full"></div>
-            <span class="bg-white px-3 text-[11px] font-semibold text-slate-400 shrink-0">অথবা ইমেইল দিয়ে</span>
-            <div class="border-t border-slate-200 w-full"></div>
-          </div>
-
+          <!-- ভবিষ্যতে Email Signup ON করলে এটি কাজ করবে -->
           <form id="signupForm" action="/auth/register" method="POST" class="space-y-3.5">
             <div>
-              <label class="text-xs font-bold text-navy block mb-1">আপনার পুরো নাম</label>
-              <input type="text" name="full_name" id="signupName" required placeholder="যেমন: তানভীর আহমেদ"
-                     class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+              <label class="text-xs font-semibold text-slate-600 block mb-1.5">পুরো নাম</label>
+              <input type="text" name="full_name" id="signupName" required placeholder="আপনার নাম লিখুন"
+                     class="w-full bg-coldwhite/60 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-royal transition" />
             </div>
             <div>
-              <label class="text-xs font-bold text-navy block mb-1">ইমেইল ঠিকানা</label>
+              <label class="text-xs font-semibold text-slate-600 block mb-1.5">ইমেইল ঠিকানা</label>
               <input type="email" name="email" id="signupEmail" required placeholder="you@example.com"
-                     class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+                     class="w-full bg-coldwhite/60 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:bg-white focus:border-royal transition" />
             </div>
             <div>
-              <label class="text-xs font-bold text-navy block mb-1">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+              <label class="text-xs font-semibold text-slate-600 block mb-1.5">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
               <div class="relative">
                 <input type="password" name="password" id="signupPass" minlength="6" required placeholder="••••••••"
-                       class="w-full bg-coldwhite border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
+                       class="w-full bg-coldwhite/60 border border-slate-200 rounded-xl pl-4 pr-11 py-3 text-sm focus:outline-none focus:bg-white focus:border-royal transition" />
                 <button type="button" onclick="togglePass('signupPass', this)"
-                        class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy text-xs">
+                        class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy text-sm">
                   <i class="fa-regular fa-eye"></i>
                 </button>
               </div>
             </div>
+
             <button type="button" onclick="openEmailConfirmModal()"
-                    class="w-full bg-navy hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition">
-              ইমেইল দিয়ে সাইনআপ করুন
+                    class="w-full bg-royal hover:bg-royal-dark text-white font-bold py-3.5 rounded-full text-sm shadow-pill transition">
+              Continue
             </button>
           </form>
+
+          <div class="relative flex items-center justify-center my-5">
+            <div class="border-t border-slate-200 w-full"></div>
+            <span class="bg-white px-3 text-[11px] font-medium text-slate-400 shrink-0">অথবা</span>
+            <div class="border-t border-slate-200 w-full"></div>
+          </div>
+
+          <div class="space-y-2.5">
+            <a href="/auth/google/login"
+               class="w-full py-3.5 px-5 rounded-full bg-navy hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition">
+              <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shrink-0">
+                <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-3.5 h-3.5" />
+              </span>
+              <span>Continue with Google</span>
+            </a>
+
+            <a href="/login"
+               class="w-full py-3 px-5 rounded-full border border-slate-200 bg-white hover:bg-coldwhite text-navy font-semibold text-sm flex items-center justify-center transition">
+              আগেই অ্যাকাউন্ট আছে? সাইন ইন করুন
+            </a>
+          </div>
 
           <!-- Email Confirm Modal -->
           <div id="emailConfirmModal" class="hidden fixed inset-0 bg-navy/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
@@ -228,11 +219,11 @@
               </p>
               <div class="flex gap-2.5">
                 <button type="button" onclick="document.getElementById('emailConfirmModal').classList.add('hidden')"
-                        class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold">
+                        class="flex-1 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold">
                   পরিবর্তন করুন
                 </button>
                 <button type="button" onclick="document.getElementById('signupForm').submit()"
-                        class="flex-1 py-2.5 rounded-xl bg-royal hover:bg-royal-dark text-white text-xs font-semibold shadow-sm">
+                        class="flex-1 py-2.5 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-semibold shadow-sm">
                   হ্যাঁ, লিংক পাঠান
                 </button>
               </div>
