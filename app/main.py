@@ -1,7 +1,10 @@
 import math
 from typing import Optional
+from urllib.parse import urlencode
+
+import httpx
 from fastapi import FastAPI, Request, Form, File, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -10,14 +13,17 @@ from app.db import supabase_admin, supabase_auth
 from app.auth import (
     COOKIE_NAME,
     create_session_token,
+    create_email_verify_token,
+    verify_email_token,
     get_current_user,
     require_user,
     require_admin,
 )
 from app.services.normalizer import VALID_CATEGORIES, normalize_identifier
 from app.services.imgbb import upload_image_load_balanced
+from app.services.brevo import get_today_email_count, send_confirmation_email_via_brevo
 
-app = FastAPI(title="TrustVerify")
+app = FastAPI(title="OpenProof")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
@@ -40,7 +46,7 @@ def recalculate_entity_trust(entity_id: int):
     up = ent["upvotes"]
     down = ent["downvotes"]
     rep = ent["report_count"]
-    # সরল ও স্বচ্ছ Trust Score Formula
+
     score = 50 + (up * 4) - (down * 5) - (rep * 10)
     score = max(0, min(100, score))
 
@@ -55,10 +61,11 @@ def recalculate_entity_trust(entity_id: int):
 
     supabase_admin.table("entities").update({
         "trust_score": score,
-        "status": status
+        "status": status,
     }).eq("id", entity_id).execute()
 
 
+# -------------------- 1. LANDING PAGE (/) --------------------
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     recent_reports = (
@@ -91,10 +98,11 @@ async def home(request: Request):
             featured_entity=featured_entity,
         ),
     )
-    
 
-# -------------------- 2. SEARCH PAGE (/search) --------------------
+
+# -------------------- 2. SEARCH PAGE (/search & /serch) --------------------
 @app.get("/search", response_class=HTMLResponse)
+@app.get("/serch", response_class=HTMLResponse)
 async def search_page(
     request: Request,
     category: Optional[str] = "",
@@ -123,7 +131,15 @@ async def search_page(
             .select("*")
             .eq("category", category)
             .order("created_at", desc=True)
-            .limit(20)
+            .limit(18)
+            .execute()
+        ).data or []
+    else:
+        results = (
+            supabase_admin.table("entities")
+            .select("*")
+            .order("created_at", desc=True)
+            .limit(9)
             .execute()
         ).data or []
 
@@ -190,7 +206,6 @@ async def entity_detail(request: Request, entity_id: int):
     )
 
 
-# Vote & Review Endpoints
 @app.post("/api/entities/{entity_id}/vote")
 async def vote_entity(request: Request, entity_id: int, vote_type: str = Form(...)):
     user = require_user(request)
@@ -212,7 +227,7 @@ async def vote_entity(request: Request, entity_id: int, vote_type: str = Form(..
         supabase_admin.table("votes").insert({
             "entity_id": entity_id,
             "user_email": user["email"],
-            "vote_type": vote_type
+            "vote_type": vote_type,
         }).execute()
         if vote_type == "up":
             up += 1
@@ -290,7 +305,7 @@ async def create_report(
     identifier: str = Form(...),
     display_name: str = Form(...),
     title: str = Form(...),
-    scam_type: str = Form("Online Fraud"),
+    scam_type: str = Form("অগ্রিম পেমেন্ট প্রতারণা"),
     amount_lost: float = Form(0),
     description: str = Form(...),
     proof_image: Optional[UploadFile] = File(None),
@@ -303,12 +318,11 @@ async def create_report(
     if not norm_id:
         raise HTTPException(status_code=400, detail="সঠিক তথ্য দিন")
 
-    # ImgBB Load Balancer দিয়ে ইমেজ আপলোড
+    # ImgBB Load Balancer দিয়ে প্রমাণ আপলোড
     proof_url = None
     if proof_image and proof_image.filename:
         proof_url = await upload_image_load_balanced(proof_image)
 
-    # Entity খোঁজা বা নতুন তৈরি করা
     existing = (
         supabase_admin.table("entities")
         .select("*")
@@ -351,15 +365,7 @@ async def create_report(
 # -------------------- 5. OTHER NAVIGATION PAGES --------------------
 @app.get("/trusted", response_class=HTMLResponse)
 async def trusted_page(request: Request):
-    items = (
-        supabase_admin.table("entities")
-        .select("*")
-        .eq("status", "trusted")
-        .order("trust_score", desc=True)
-        .limit(40)
-        .execute()
-    ).data or []
-    return templates.TemplateResponse("trusted.html", base_context(request, active_nav="trusted", items=items))
+    return templates.TemplateResponse("trusted.html", base_context(request, active_nav="trusted"))
 
 
 @app.get("/community", response_class=HTMLResponse)
@@ -384,7 +390,7 @@ async def about_page(request: Request):
     return templates.TemplateResponse("about.html", base_context(request, active_nav="about"))
 
 
-# -------------------- 6. AUTHENTICATION --------------------
+# -------------------- 6. AUTHENTICATION (Email/Pass + Brevo 290/day + Direct Google OAuth) --------------------
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
     return templates.TemplateResponse("auth.html", base_context(request, active_nav="auth", mode="login"))
@@ -397,36 +403,215 @@ async def register_page(request: Request):
 
 @app.post("/auth/login")
 async def login_submit(request: Request, email: str = Form(...), password: str = Form(...)):
+    clean_email = email.lower().strip()
     try:
-        res = supabase_auth.auth.sign_in_with_password({"email": email.strip(), "password": password})
-        token = create_session_token(res.user.email, res.user.id)
-        resp = RedirectResponse(url="/admin" if res.user.email.lower() == settings.ADMIN_EMAIL.lower() else "/", status_code=303)
+        res = supabase_auth.auth.sign_in_with_password({"email": clean_email, "password": password})
+        full_name = (res.user.user_metadata or {}).get("full_name", clean_email.split("@")[0])
+        token = create_session_token(res.user.email, res.user.id, full_name)
+        resp = RedirectResponse(
+            url="/admin" if res.user.email.lower() == settings.ADMIN_EMAIL.lower() else "/",
+            status_code=303,
+        )
         resp.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 7)
         return resp
-    except Exception:
+    except Exception as exc:
+        err_msg = str(exc).lower()
+        if "email not confirmed" in err_msg:
+            msg = "আপনার ইমেইল এখনো যাচাই করা হয়নি। ইনবক্সের কনফার্মেশন লিংকে ক্লিক করুন অথবা Continue with Google ব্যবহার করুন।"
+        else:
+            msg = "ইমেইল বা পাসওয়ার্ড সঠিক নয়।"
         return templates.TemplateResponse(
             "auth.html",
-            base_context(request, mode="login", error="ইমেইল বা পাসওয়ার্ড সঠিক নয়।"),
+            base_context(request, mode="login", error=msg),
             status_code=400,
         )
 
 
 @app.post("/auth/register")
-async def register_submit(request: Request, email: str = Form(...), password: str = Form(...)):
-    try:
-        res = supabase_auth.auth.sign_up({"email": email.strip(), "password": password})
-        if res.user:
-            token = create_session_token(res.user.email, res.user.id)
-            resp = RedirectResponse(url="/", status_code=303)
-            resp.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 7)
-            return resp
-    except Exception as exc:
+async def register_submit(
+    request: Request,
+    full_name: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+):
+    clean_email = email.lower().strip()
+    clean_name = full_name.strip()
+
+    if len(password) < 6:
         return templates.TemplateResponse(
             "auth.html",
-            base_context(request, mode="register", error=f"রেজিস্ট্রেশন ব্যর্থ হয়েছে: {exc}"),
+            base_context(request, mode="register", error="পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"),
             status_code=400,
         )
-    return RedirectResponse(url="/login", status_code=303)
+
+    # প্রতিদিন ২৯০টি ইমেইল লিমিট চেক (ফ্রন্টএন্ডে সংখ্যা দেখাবে না)
+    if get_today_email_count() >= settings.BREVO_DAILY_LIMIT:
+        return templates.TemplateResponse(
+            "auth.html",
+            base_context(
+                request,
+                mode="register",
+                limit_reached=True,
+                error="দুঃখিত! আজকের ইমেইল সাইনআপ সেবা সাময়িকভাবে পূর্ণ হয়েছে। অনুগ্রহ করে নিচের 'Continue with Google' বাটনে ক্লিক করে লগইন/সাইনআপ করুন।",
+            ),
+            status_code=429,
+        )
+
+    existing = supabase_admin.table("profiles").select("*").eq("email", clean_email).execute().data
+    if existing:
+        if existing[0]["email_verified"]:
+            return templates.TemplateResponse(
+                "auth.html",
+                base_context(request, mode="login", error="এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। অনুগ্রহ করে লগইন করুন।"),
+                status_code=400,
+            )
+        user_id = existing[0]["id"]
+    else:
+        try:
+            created = supabase_admin.auth.admin.create_user({
+                "email": clean_email,
+                "password": password,
+                "email_confirm": False,
+                "user_metadata": {"full_name": clean_name},
+            })
+            user_id = str(created.user.id)
+            supabase_admin.table("profiles").insert({
+                "id": user_id,
+                "email": clean_email,
+                "full_name": clean_name,
+                "provider": "email",
+                "email_verified": False,
+            }).execute()
+        except Exception as exc:
+            return templates.TemplateResponse(
+                "auth.html",
+                base_context(request, mode="register", error=f"অ্যাকাউন্ট তৈরি করা যায়নি: {exc}"),
+                status_code=400,
+            )
+
+    v_token = create_email_verify_token(user_id, clean_email, clean_name)
+    confirm_url = f"{settings.SITE_URL.rstrip('/')}/auth/verify-email?token={v_token}"
+    sent, status_msg = await send_confirmation_email_via_brevo(clean_email, clean_name, confirm_url)
+
+    if not sent:
+        is_limit = status_msg == "LIMIT_REACHED"
+        return templates.TemplateResponse(
+            "auth.html",
+            base_context(
+                request,
+                mode="register",
+                limit_reached=is_limit,
+                error="আজকের ইমেইল সাইনআপ লিমিট শেষ হয়েছে। অনুগ্রহ করে 'Continue with Google' দিয়ে লগইন করুন।" if is_limit else status_msg,
+            ),
+            status_code=429 if is_limit else 500,
+        )
+
+    return templates.TemplateResponse(
+        "auth.html",
+        base_context(request, mode="verify_notice", verify_email=clean_email),
+    )
+
+
+@app.get("/auth/verify-email", response_class=HTMLResponse)
+async def verify_email_link(request: Request, token: str):
+    data = verify_email_token(token)
+    if not data:
+        return templates.TemplateResponse(
+            "auth.html",
+            base_context(request, mode="login", error="ভেরিফিকেশন লিংকটির মেয়াদ শেষ বা অবৈধ। আবার চেষ্টা করুন।"),
+            status_code=400,
+        )
+
+    user_id = data["user_id"]
+    email = data["email"]
+    name = data.get("name", email.split("@")[0])
+
+    supabase_admin.auth.admin.update_user_by_id(user_id, {"email_confirm": True})
+    supabase_admin.table("profiles").update({"email_verified": True}).eq("id", user_id).execute()
+
+    session_tok = create_session_token(email, user_id, name)
+    resp = RedirectResponse(url="/", status_code=303)
+    resp.set_cookie(COOKIE_NAME, session_tok, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 7)
+    return resp
+
+
+@app.get("/auth/google/login")
+async def google_login(request: Request):
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=500, detail="GOOGLE_CLIENT_ID সেট করা হয়নি।")
+    redirect_uri = f"{settings.SITE_URL.rstrip('/')}/auth/google/callback"
+    params = urlencode({
+        "client_id": settings.GOOGLE_CLIENT_ID,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "access_type": "online",
+        "prompt": "select_account",
+    })
+    return RedirectResponse(url=f"https://accounts.google.com/o/oauth2/v2/auth?{params}", status_code=302)
+
+
+@app.get("/auth/google/callback")
+async def google_callback(request: Request, code: Optional[str] = None, error: Optional[str] = None):
+    if error or not code:
+        return RedirectResponse(url="/login", status_code=303)
+
+    redirect_uri = f"{settings.SITE_URL.rstrip('/')}/auth/google/callback"
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        token_res = await client.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": settings.GOOGLE_CLIENT_ID,
+                "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code",
+            },
+        )
+        token_data = token_res.json()
+        access_token = token_data.get("access_token")
+        if not access_token:
+            return RedirectResponse(url="/login", status_code=303)
+
+        user_res = await client.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        g_user = user_res.json()
+
+    email = (g_user.get("email") or "").lower().strip()
+    name = g_user.get("name") or email.split("@")[0]
+    if not email:
+        return RedirectResponse(url="/login", status_code=303)
+
+    existing = supabase_admin.table("profiles").select("*").eq("email", email).execute().data
+    if existing:
+        user_id = existing[0]["id"]
+        if not existing[0]["email_verified"]:
+            supabase_admin.auth.admin.update_user_by_id(user_id, {"email_confirm": True})
+            supabase_admin.table("profiles").update({"email_verified": True}).eq("id", user_id).execute()
+    else:
+        created = supabase_admin.auth.admin.create_user({
+            "email": email,
+            "email_confirm": True,
+            "user_metadata": {"full_name": name, "provider": "google"},
+        })
+        user_id = str(created.user.id)
+        supabase_admin.table("profiles").insert({
+            "id": user_id,
+            "email": email,
+            "full_name": name,
+            "provider": "google",
+            "email_verified": True,
+        }).execute()
+
+    session_tok = create_session_token(email, user_id, name)
+    resp = RedirectResponse(
+        url="/admin" if email == settings.ADMIN_EMAIL.lower() else "/",
+        status_code=303,
+    )
+    resp.set_cookie(COOKIE_NAME, session_tok, httponly=True, samesite="lax", max_age=60 * 60 * 24 * 7)
+    return resp
 
 
 @app.get("/logout")
@@ -452,6 +637,7 @@ async def admin_panel(request: Request):
         .execute()
     ).data or []
     entities = supabase_admin.table("entities").select("*").order("created_at", desc=True).limit(30).execute().data or []
+    brevo_today_count = get_today_email_count()
 
     return templates.TemplateResponse(
         "admin.html",
@@ -461,6 +647,8 @@ async def admin_panel(request: Request):
             imgbb_keys=imgbb_keys,
             recent_reports=recent_reports,
             entities=entities,
+            brevo_today_count=brevo_today_count,
+            brevo_daily_limit=settings.BREVO_DAILY_LIMIT,
         ),
     )
 
