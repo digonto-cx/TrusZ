@@ -1,221 +1,442 @@
 {% extends "base.html" %}
-{% block title %}ট্রেন্ডিং স্ক্যাম রিপোর্ট — TrustVerify{% endblock %}
+{% block title %}ট্রেন্ডিং স্ক্যাম রিপোর্ট — OpenProof{% endblock %}
 {% block content %}
 
-<!-- Top Banner Header -->
-<section class="hero-surface rounded-3xl border border-blue-100/80 shadow-card p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-  <div>
-    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-100 text-red-600 text-xs font-semibold mb-2.5">
-      <i class="fa-solid fa-fire"></i> কমিউনিটি সতর্কতা কেন্দ্র
-    </span>
-    <h1 class="text-2xl sm:text-3xl font-extrabold text-navy mb-1">ট্রেন্ডিং স্ক্যাম রিপোর্ট</h1>
-    <p class="text-xs sm:text-sm text-slate-600 max-w-xl">
-      সাম্প্রতিক ও সর্বাধিক রিপোর্টকৃত প্রতারণার তথ্য দেখুন। প্রতি পেজে ২০টি করে রিপোর্ট প্রদর্শিত হচ্ছে।
-    </p>
-  </div>
+<div class="space-y-6 pb-6">
 
-  <button type="button"
-          onclick="const m=document.getElementById('reportModal'); m.classList.toggle('hidden'); m.scrollIntoView({behavior:'smooth', block:'nearest'});"
-          class="bg-royal hover:bg-royal-dark text-white font-semibold px-5 py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-pill transition shrink-0">
-    <i class="fa-solid fa-plus"></i> নতুন স্ক্যাম রিপোর্ট দিন
-  </button>
-</section>
-
-<!-- Submit Scam Report Form (Collapsible Card) -->
-<section id="reportModal" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8 mb-6">
-  <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+  <!-- Top Header Banner -->
+  <section class="bg-gradient-to-br from-white via-[#F8FBFF] to-[#EFF6FF] rounded-3xl border border-blue-100/80 shadow-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h2 class="text-lg sm:text-xl font-extrabold text-navy">প্রতারণার রিপোর্ট জমা দিন</h2>
-      <p class="text-xs text-slate-500">সঠিক তথ্য ও স্ক্রিনশট প্রমাণ দিন যাতে অন্যরা প্রতারণার হাত থেকে বাঁচতে পারে।</p>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 border border-red-100 text-red-600 text-xs font-bold mb-2.5">
+        <i class="fa-solid fa-fire"></i> কমিউনিটি সতর্কতা কেন্দ্র
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight mb-1">
+        ট্রেন্ডিং স্ক্যাম রিপোর্ট
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500 max-w-xl">
+        সাম্প্রতিক ও সর্বাধিক রিপোর্টকৃত প্রতারণার তথ্য দেখুন। প্রতি পেজে ২০টি করে যাচাইকৃত রিপোর্ট প্রদর্শিত হচ্ছে।
+      </p>
     </div>
-    <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden')"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm">
-      <i class="fa-solid fa-xmark"></i>
+
+    <button type="button"
+            onclick="toggleReportWizard()"
+            class="bg-royal hover:bg-royal-dark text-white font-bold px-5 py-3 rounded-full text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-pill transition shrink-0">
+      <i class="fa-solid fa-plus"></i>
+      <span>নতুন স্ক্যাম রিপোর্ট দিন</span>
     </button>
-  </div>
+  </section>
 
-  {% if user %}
-  <form action="/api/reports/create" method="POST" enctype="multipart/form-data" class="grid sm:grid-cols-2 gap-4">
-    <div>
-      <label class="text-xs font-bold text-navy">ক্যাটাগরি নির্বাচন করুন *</label>
-      <select name="category" required
-              class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-royal">
-        <option value="domain">Website Domain</option>
-        <option value="url">Website Link / URL</option>
-        <option value="telegram">Telegram Channel</option>
-        <option value="bkash">bKash Number</option>
-        <option value="nagad">Nagad Number</option>
-        <option value="rocket">Rocket Number</option>
-      </select>
-    </div>
-
-    <div>
-      <label class="text-xs font-bold text-navy">ডোমেইন / লিংক / টেলিগ্রাম / নম্বর *</label>
-      <input type="text" name="identifier" required placeholder="যেমন: 017xxxxxxxx, @scamchannel বা example.com"
-             class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
-    </div>
-
-    <div>
-      <label class="text-xs font-bold text-navy">প্রতিষ্ঠান / পেজ / ব্যক্তির নাম *</label>
-      <input type="text" name="display_name" required placeholder="যেমন: Fake Shop BD"
-             class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
-    </div>
-
-    <div>
-      <label class="text-xs font-bold text-navy">রিপোর্টের শিরোনাম *</label>
-      <input type="text" name="title" required placeholder="যেমন: অগ্রিম টাকা নিয়ে পণ্য ডেলিভারি দেয়নি"
-             class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
-    </div>
-
-    <div>
-      <label class="text-xs font-bold text-navy">প্রতারণার ধরন</label>
-      <select name="scam_type"
-              class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-navy focus:outline-none focus:ring-2 focus:ring-royal">
-        <option value="অগ্রিম পেমেন্ট প্রতারণা">অগ্রিম পেমেন্ট প্রতারণা</option>
-        <option value="ভুয়া ই-কমার্স / শপ">ভুয়া ই-কমার্স / শপ</option>
-        <option value="ইনভেস্টমেন্ট / ট্রেডিং স্ক্যাম">ইনভেস্টমেন্ট / ট্রেডিং স্ক্যাম</option>
-        <option value="ভুয়া চাকরি / ফ্রিল্যান্সিং">ভুয়া চাকরি / ফ্রিল্যান্সিং</option>
-        <option value="ফিশিং লিংক / অ্যাকাউন্ট হ্যাক">ফিশিং লিংক / অ্যাকাউন্ট হ্যাক</option>
-        <option value="অন্যান্য প্রতারণা">অন্যান্য প্রতারণা</option>
-      </select>
-    </div>
-
-    <div>
-      <label class="text-xs font-bold text-navy">ক্ষতির পরিমাণ (টাকায়)</label>
-      <input type="number" name="amount_lost" value="0" min="0"
-             class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal" />
-    </div>
-
-    <div class="sm:col-span-2">
-      <label class="text-xs font-bold text-navy">বিস্তারিত ঘটনা *</label>
-      <textarea name="description" required rows="3"
-                placeholder="কীভাবে প্রতারিত হয়েছেন তা সংক্ষেপে ও স্পষ্টভাবে লিখুন..."
-                class="w-full mt-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-royal"></textarea>
-    </div>
-
-    <div class="sm:col-span-2">
-      <label class="text-xs font-bold text-navy block mb-1.5">প্রমাণের স্ক্রিনশট (ঐচ্ছিক, সর্বোচ্চ ৫ MB)</label>
-      <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3.5 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
-        <input type="file" name="proof_image" id="proofImageInput" accept="image/*"
-               class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-royal-light file:text-royal hover:file:bg-blue-100 cursor-pointer" />
-        <img id="proofPreviewImg" src="" alt="Preview" class="hidden h-16 w-24 object-cover rounded-xl border border-slate-200" />
-      </div>
-    </div>
-
-    <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
-      <button type="button" onclick="document.getElementById('reportModal').classList.add('hidden')"
-              class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy text-sm font-semibold transition">
-        বাতিল
-      </button>
-      <button type="submit"
-              class="bg-royal hover:bg-royal-dark text-white font-semibold px-6 py-2.5 rounded-xl text-sm shadow-pill transition flex items-center gap-2">
-        <i class="fa-solid fa-paper-plane"></i> রিপোর্ট প্রকাশ করুন
-      </button>
-    </div>
-  </form>
-  {% else %}
-  <div class="bg-slate-50 rounded-2xl p-6 text-center border border-slate-200">
-    <p class="text-sm text-navy font-semibold mb-2">রিপোর্ট জমা দিতে আপনার অ্যাকাউন্টে লগইন থাকতে হবে</p>
-    <p class="text-xs text-slate-500 mb-4">ভুয়া রিপোর্ট রোধ করতে এবং কমিউনিটির নিরাপত্তা নিশ্চিত করতে বিনামূল্যে অ্যাকাউন্ট খুলুন।</p>
-    <div class="flex justify-center gap-3">
-      <a href="/login" class="px-5 py-2 rounded-xl bg-royal text-white text-xs font-semibold hover:bg-royal-dark">লগইন করুন</a>
-      <a href="/register" class="px-5 py-2 rounded-xl bg-white border border-slate-200 text-navy text-xs font-semibold hover:border-royal">নতুন অ্যাকাউন্ট</a>
-    </div>
-  </div>
-  {% endif %}
-</section>
-
-<!-- Reports Grid -->
-{% if reports %}
-<section class="grid sm:grid-cols-2 gap-5 mb-6">
-  {% for r in reports %}
-  <article class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 flex flex-col justify-between hover:border-royal/50 transition">
-    <div>
-      <div class="flex items-center justify-between gap-2 mb-3">
-        <div class="flex items-center gap-2">
-          <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-red-50 text-red-600 uppercase">
-            {{ r.entities.category }}
-          </span>
-          <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-            {{ r.scam_type }}
-          </span>
+  <!-- =========================================================
+       STEP-BY-STEP REPORT WIZARD (ধাপে ধাপে ফর্ম)
+       ========================================================= -->
+  <section id="reportModal" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden">
+    <!-- Wizard Top Bar & Step Progress -->
+    <div class="px-6 py-5 border-b border-slate-100 bg-coldwhite/60">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-navy">নতুন স্ক্যাম রিপোর্ট জমা দিন</h2>
+          <p class="text-xs text-slate-500">সঠিক তথ্য দিলে অন্য মানুষ প্রতারণার হাত থেকে বাঁচতে পারবে</p>
         </div>
-        {% if r.amount_lost and r.amount_lost > 0 %}
-        <span class="text-xs font-bold text-red-600">ক্ষতি: ৳{{ r.amount_lost|int }}</span>
-        {% endif %}
+        <button type="button" onclick="toggleReportWizard(false)"
+                class="w-8 h-8 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-navy flex items-center justify-center text-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
 
-      <a href="/search/{{ r.entities.id }}" class="font-extrabold text-navy hover:text-royal text-base block leading-snug mb-1">
-        {{ r.title }}
-      </a>
-      <p class="text-xs text-slate-400 font-medium truncate mb-2.5">
-        <i class="fa-solid fa-bullseye mr-1 text-slate-300"></i>{{ r.entities.display_name }} ({{ r.entities.identifier }})
-      </p>
-
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
-        {{ r.description }}
-      </p>
-
-      {% if r.proof_image_url %}
-      <a href="{{ r.proof_image_url }}" target="_blank" class="block mt-3.5 group relative overflow-hidden rounded-2xl border border-slate-200">
-        <img src="{{ r.proof_image_url }}" alt="Scam Proof" class="h-44 w-full object-cover group-hover:scale-[1.02] transition duration-300" />
-        <span class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-navy/80 text-white text-[10px] font-semibold">
-          <i class="fa-solid fa-image mr-1"></i> প্রমাণ দেখুন
-        </span>
-      </a>
+      {% if user %}
+      <!-- 3-Step Visual Stepper -->
+      <div class="grid grid-cols-3 gap-2">
+        <div id="stepTab1" class="step-pill flex items-center gap-2 px-3 py-2 rounded-xl bg-royal text-white text-xs font-bold transition">
+          <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0">১</span>
+          <span class="truncate">অভিযুক্ত তথ্য</span>
+        </div>
+        <div id="stepTab2" class="step-pill flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold transition">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px] shrink-0">২</span>
+          <span class="truncate">ঘটনার বিবরণ</span>
+        </div>
+        <div id="stepTab3" class="step-pill flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold transition">
+          <span class="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px] shrink-0">৩</span>
+          <span class="truncate">প্রমাণ ও সাবমিট</span>
+        </div>
+      </div>
       {% endif %}
     </div>
 
-    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-      <span class="text-slate-400">
-        <i class="fa-regular fa-clock mr-1"></i>{{ r.created_at[:10] if r.created_at else '' }}
-      </span>
-      <a href="/search/{{ r.entities.id }}" class="text-royal font-semibold hover:underline">
-        সম্পূর্ণ প্রোফাইল দেখুন &rarr;
+    {% if user %}
+    <form id="reportWizardForm" action="/api/reports/create" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8">
+
+      <!-- STEP 1: অভিযুক্ত ক্যাটাগরি ও পরিচয় -->
+      <div id="wizardStep1" class="wizard-step space-y-5">
+        <div>
+          <label class="text-xs font-bold text-navy block mb-2.5">১. কোন মাধ্যমে প্রতারিত হয়েছেন? *</label>
+          <input type="hidden" name="category" id="wizardCatInput" value="domain" required />
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="wizardCatGrid">
+            {% set cat_cards = [
+              ('domain', 'fa-globe', 'Website Domain', 'example.com'),
+              ('url', 'fa-link', 'Website Link / URL', 'https://site.com/...'),
+              ('telegram', 'fa-paper-plane', 'Telegram Channel', '@channel_name'),
+              ('bkash', 'fa-wallet', 'bKash Number', '017xxxxxxxx'),
+              ('nagad', 'fa-money-bill-wave', 'Nagad Number', '018xxxxxxxx'),
+              ('rocket', 'fa-bolt', 'Rocket Number', '017xxxxxxxx')
+            ] %}
+            {% for key, icon, label, ph in cat_cards %}
+            <button type="button" data-cat="{{ key }}" data-label="{{ label }}" data-ph="{{ ph }}"
+                    class="wizard-cat-btn text-left p-3 rounded-2xl border transition flex items-center gap-2.5 {{ 'border-royal bg-royal-light/70 text-royal' if loop.first else 'border-slate-200 bg-coldwhite/60 text-navy hover:border-royal/40' }}">
+              <span class="w-8 h-8 rounded-xl bg-white border border-slate-200/70 flex items-center justify-center text-xs shrink-0">
+                <i class="fa-solid {{ icon }}"></i>
+              </span>
+              <span class="text-xs font-bold leading-tight">{{ label }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-navy block mb-1.5">ডোমেইন / লিংক / টেলিগ্রাম / নম্বর *</label>
+            <input type="text" name="identifier" id="wizardIdentifier" required placeholder="যেমন: example.com"
+                   class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm text-navy focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition" />
+          </div>
+          <div>
+            <label class="text-xs font-bold text-navy block mb-1.5">প্রতিষ্ঠান / পেজ / ব্যক্তির নাম *</label>
+            <input type="text" name="display_name" id="wizardDisplayName" required placeholder="যেমন: Fake Shop BD"
+                   class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm text-navy focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition" />
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button type="button" onclick="goWizardStep(2)"
+                  class="px-6 py-3 rounded-full bg-royal hover:bg-royal-dark text-white text-xs sm:text-sm font-bold shadow-pill transition inline-flex items-center gap-2">
+            <span>পরবর্তী ধাপ</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: ঘটনার বিস্তারিত -->
+      <div id="wizardStep2" class="wizard-step hidden space-y-4">
+        <div>
+          <label class="text-xs font-bold text-navy block mb-1.5">রিপোর্টের শিরোনাম *</label>
+          <input type="text" name="title" id="wizardTitle" required placeholder="যেমন: অগ্রিম টাকা নিয়ে পণ্য ডেলিভারি দেয়নি"
+                 class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm text-navy focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition" />
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-bold text-navy block mb-1.5">প্রতারণার ধরন</label>
+            <select name="scam_type" id="wizardScamType"
+                    class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm text-navy focus:outline-none focus:bg-white focus:border-royal">
+              <option value="অগ্রিম পেমেন্ট প্রতারণা">অগ্রিম পেমেন্ট প্রতারণা</option>
+              <option value="ভুয়া ই-কমার্স / শপ">ভুয়া ই-কমার্স / শপ</option>
+              <option value="ইনভেস্টমেন্ট / ট্রেডিং স্ক্যাম">ইনভেস্টমেন্ট / ট্রেডিং স্ক্যাম</option>
+              <option value="ভুয়া চাকরি / ফ্রিল্যান্সিং">ভুয়া চাকরি / ফ্রিল্যান্সিং</option>
+              <option value="ফিশিং লিংক / অ্যাকাউন্ট হ্যাক">ফিশিং লিংক / অ্যাকাউন্ট হ্যাক</option>
+              <option value="অন্যান্য প্রতারণা">অন্যান্য প্রতারণা</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-navy block mb-1.5">ক্ষতির পরিমাণ (টাকায়)</label>
+            <input type="number" name="amount_lost" id="wizardAmount" value="0" min="0"
+                   class="w-full bg-coldwhite border border-slate-200 rounded-xl px-4 py-3 text-sm text-navy focus:outline-none focus:bg-white focus:border-royal" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-bold text-navy block mb-1.5">বিস্তারিত ঘটনা *</label>
+          <textarea name="description" id="wizardDesc" required rows="4"
+                    placeholder="কীভাবে প্রতারিত হয়েছেন তা স্পষ্টভাবে লিখুন (তারিখ, লেনদেনের ধরন ইত্যাদি)..."
+                    class="w-full bg-coldwhite border border-slate-200 rounded-2xl px-4 py-3 text-sm text-navy leading-relaxed focus:outline-none focus:bg-white focus:border-royal focus:ring-2 focus:ring-royal/15 transition"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="goWizardStep(1)"
+                  class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-navy text-xs sm:text-sm font-bold transition inline-flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> পূর্ববর্তী ধাপ
+          </button>
+          <button type="button" onclick="goWizardStep(3)"
+                  class="px-6 py-3 rounded-full bg-royal hover:bg-royal-dark text-white text-xs sm:text-sm font-bold shadow-pill transition inline-flex items-center gap-2">
+            <span>পরবর্তী ধাপ</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: প্রমাণ আপলোড ও নিশ্চিতকরণ -->
+      <div id="wizardStep3" class="wizard-step hidden space-y-5">
+        <div>
+          <label class="text-xs font-bold text-navy block mb-2">প্রমাণের স্ক্রিনশট (ঐচ্ছিক, সর্বোচ্চ ৫ MB)</label>
+          <label for="proofImageInput"
+                 class="flex flex-col items-center justify-center p-6 rounded-2xl bg-coldwhite border-2 border-dashed border-slate-300 hover:border-royal cursor-pointer transition text-center">
+            <div class="w-11 h-11 rounded-2xl bg-royal-light text-royal flex items-center justify-center text-lg mb-2">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <p class="text-xs font-bold text-navy">স্ক্রিনশট বা লেনদেনের রসিদ সিলেক্ট করুন</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">JPG, PNG বা WebP ফরম্যাট (সর্বোচ্চ ৫ MB)</p>
+            <input type="file" name="proof_image" id="proofImageInput" accept="image/*" class="hidden" />
+          </label>
+          <div id="proofPreviewWrap" class="hidden mt-3 flex items-center gap-3 p-3 rounded-2xl bg-coldwhite border border-slate-200">
+            <img id="proofPreviewImg" src="" alt="Preview" class="h-16 w-24 object-cover rounded-xl border border-slate-200" />
+            <div class="text-xs">
+              <p class="font-bold text-navy">প্রমাণ সংযুক্ত হয়েছে</p>
+              <button type="button" onclick="clearProofFile()" class="text-red-500 font-semibold hover:underline mt-0.5">মুছে ফেলুন</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Box -->
+        <div class="p-4 rounded-2xl bg-coldwhite border border-slate-200/80 space-y-2 text-xs">
+          <p class="font-bold text-navy border-b border-slate-200/70 pb-2">আপনার রিপোর্টের সারসংক্ষেপ</p>
+          <div class="grid sm:grid-cols-2 gap-2 pt-1 text-slate-600">
+            <p><strong>ক্যাটাগরি:</strong> <span id="sumCat">-</span></p>
+            <p><strong>পরিচয়:</strong> <span id="sumId" class="break-all">-</span></p>
+            <p><strong>শিরোনাম:</strong> <span id="sumTitle">-</span></p>
+            <p><strong>ক্ষতি:</strong> ৳<span id="sumAmount">0</span></p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="goWizardStep(2)"
+                  class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-navy text-xs sm:text-sm font-bold transition inline-flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i> পূর্ববর্তী ধাপ
+          </button>
+          <button type="submit"
+                  class="px-7 py-3 rounded-full bg-royal hover:bg-royal-dark text-white text-xs sm:text-sm font-bold shadow-pill transition inline-flex items-center gap-2">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>রিপোর্ট প্রকাশ করুন</span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+    {% else %}
+    <div class="p-8 text-center">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-royal-light text-royal flex items-center justify-center text-xl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <p class="text-sm font-bold text-navy mb-1">রিপোর্ট জমা দিতে লগইন প্রয়োজন</p>
+      <p class="text-xs text-slate-500 mb-5">ভুয়া রিপোর্ট রোধ করতে আপনার অ্যাকাউন্টে লগইন করে রিপোর্ট জমা দিন।</p>
+      <a href="/login" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-royal text-white text-xs font-bold shadow-pill hover:bg-royal-dark transition">
+        লগইন / Continue with Google
       </a>
     </div>
-  </article>
-  {% endfor %}
-</section>
-{% else %}
-<div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-10 text-center mb-6">
-  <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
-    <i class="fa-solid fa-shield-check"></i>
-  </div>
-  <h2 class="text-lg font-bold text-navy mb-1">এখনো কোনো রিপোর্ট জমা পড়েনি</h2>
-  <p class="text-xs text-slate-500">আপনার কাছে কোনো প্রতারণার তথ্য থাকলে উপরের বাটনে ক্লিক করে প্রথম রিপোর্ট জমা দিন।</p>
-</div>
-{% endif %}
-
-<!-- 20 Per Page Prev / Next Pagination -->
-<div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-card">
-  <span class="text-xs text-slate-500">
-    পৃষ্ঠা <strong class="text-navy">{{ page }}</strong> / <strong class="text-navy">{{ total_pages }}</strong> (প্রতি পেজে ২০টি রিপোর্ট)
-  </span>
-
-  <div class="flex items-center gap-2">
-    {% if has_prev %}
-    <a href="/reports?page={{ page - 1 }}"
-       class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-navy hover:bg-slate-50 transition">
-      &larr; পূর্ববর্তী (Prev)
-    </a>
-    {% else %}
-    <span class="px-4 py-2 rounded-xl border border-slate-100 text-xs font-semibold text-slate-300 cursor-not-allowed">
-      &larr; পূর্ববর্তী (Prev)
-    </span>
     {% endif %}
+  </section>
 
-    {% if has_next %}
-    <a href="/reports?page={{ page + 1 }}"
-       class="px-4 py-2 rounded-xl bg-royal hover:bg-royal-dark text-white text-xs font-semibold shadow-sm transition">
-      পরবর্তী (Next) &rarr;
-    </a>
-    {% else %}
-    <span class="px-4 py-2 rounded-xl border border-slate-100 text-xs font-semibold text-slate-300 cursor-not-allowed">
-      পরবর্তী (Next) &rarr;
-    </span>
-    {% endif %}
+  <!-- =========================================================
+       TRENDING REPORTS LIST (With Clickable Reporter Profile)
+       ========================================================= -->
+  {% if reports %}
+  <section class="grid sm:grid-cols-2 gap-5">
+    {% for r in reports %}
+    <article class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6 flex flex-col justify-between hover:border-royal/40 transition">
+      <div>
+        <!-- Top Pills + Amount -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-red-50 text-red-600 uppercase">
+              {{ r.entities.category }}
+            </span>
+            <span class="text-[11px] font-semibold text-slate-500 bg-coldwhite border border-slate-200/70 px-2.5 py-0.5 rounded-lg">
+              {{ r.scam_type }}
+            </span>
+          </div>
+          {% if r.amount_lost and r.amount_lost > 0 %}
+          <span class="text-xs font-extrabold text-red-600">ক্ষতি: ৳{{ r.amount_lost|int }}</span>
+          {% endif %}
+        </div>
+
+        <!-- Title & Identifier -->
+        <a href="/search/{{ r.entities.id }}" class="font-extrabold text-navy hover:text-royal text-base block leading-snug mb-1 transition">
+          {{ r.title }}
+        </a>
+        <p class="text-xs text-slate-400 font-medium truncate mb-3">
+          {{ r.entities.display_name }} • {{ r.entities.identifier }}
+        </p>
+
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
+          {{ r.description }}
+        </p>
+
+        {% if r.proof_image_url %}
+        <a href="{{ r.proof_image_url }}" target="_blank" class="block mt-3.5 group relative overflow-hidden rounded-2xl border border-slate-200/80">
+          <img src="{{ r.proof_image_url }}" alt="Scam Proof" class="h-44 w-full object-cover group-hover:scale-[1.02] transition duration-300" />
+          <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-navy/80 backdrop-blur text-white text-[10px] font-bold">
+            <i class="fa-solid fa-image mr-1"></i> প্রমাণ দেখুন
+          </span>
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Footer: Clickable Reporter Profile + Thread Link -->
+      <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+        {% if r.author_profile %}
+        <a href="/u/{{ r.author_profile.username or r.author_profile.uid }}"
+           class="flex items-center gap-2 min-w-0 group">
+          <div class="w-7 h-7 rounded-full bg-navy text-white text-[11px] font-bold flex items-center justify-center overflow-hidden shrink-0">
+            {% if r.author_profile.avatar_url %}
+              <img src="{{ r.author_profile.avatar_url }}" alt="{{ r.author_profile.full_name }}" class="w-full h-full object-cover" />
+            {% else %}
+              {{ r.author_profile.full_name[0]|upper }}
+            {% endif %}
+          </div>
+          <div class="min-w-0">
+            <p class="font-bold text-navy group-hover:text-royal truncate flex items-center gap-1">
+              <span>{{ r.author_profile.full_name }}</span>
+              {% if r.author_profile.is_verified %}
+              <span class="w-3.5 h-3.5 rounded-full bg-emerald-400 text-white inline-flex items-center justify-center text-[8px]"><i class="fa-solid fa-check"></i></span>
+              {% endif %}
+            </p>
+          </div>
+        </a>
+        {% else %}
+        <span class="text-slate-400 text-[11px]">{{ r.created_at[:10] if r.created_at else '' }}</span>
+        {% endif %}
+
+        <a href="/search/{{ r.entities.id }}" class="text-royal font-bold hover:underline shrink-0">
+          থ্রেড দেখুন &rarr;
+        </a>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-12 text-center">
+    <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
+      <i class="fa-solid fa-shield-check"></i>
+    </div>
+    <h2 class="text-lg font-bold text-navy mb-1">এখনো কোনো রিপোর্ট জমা পড়েনি</h2>
+    <p class="text-xs text-slate-500">আপনার কাছে কোনো প্রতারণার তথ্য থাকলে উপরের বাটনে ক্লিক করে প্রথম রিপোর্ট জমা দিন।</p>
   </div>
+  {% endif %}
+
+  <!-- 20 Per Page Prev / Next Pagination -->
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-card">
+    <span class="text-xs text-slate-500">
+      পৃষ্ঠা <strong class="text-navy">{{ page }}</strong> / <strong class="text-navy">{{ total_pages }}</strong> (প্রতি পেজে ২০টি রিপোর্ট)
+    </span>
+
+    <div class="flex items-center gap-2">
+      {% if has_prev %}
+      <a href="/reports?page={{ page - 1 }}"
+         class="px-4 py-2 rounded-full border border-slate-200 text-xs font-bold text-navy hover:bg-coldwhite transition">
+        &larr; Prev
+      </a>
+      {% else %}
+      <span class="px-4 py-2 rounded-full border border-slate-100 text-xs font-bold text-slate-300 cursor-not-allowed">
+        &larr; Prev
+      </span>
+      {% endif %}
+
+      {% if has_next %}
+      <a href="/reports?page={{ page + 1 }}"
+         class="px-5 py-2 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-sm transition">
+        Next &rarr;
+      </a>
+      {% else %}
+      <span class="px-5 py-2 rounded-full border border-slate-100 text-xs font-bold text-slate-300 cursor-not-allowed">
+        Next &rarr;
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
 </div>
+
+<!-- Step-by-Step Wizard JavaScript -->
+<script>
+  let selectedCatLabel = "Website Domain";
+
+  function toggleReportWizard(forceOpen) {
+    const modal = document.getElementById("reportModal");
+    if (!modal) return;
+    if (forceOpen === false) {
+      modal.classList.add("hidden");
+    } else {
+      modal.classList.toggle("hidden");
+      if (!modal.classList.contains("hidden")) {
+        modal.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }
+
+  // Category Card Selector (Step 1)
+  document.querySelectorAll(".wizard-cat-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".wizard-cat-btn").forEach((b) => {
+        b.classList.remove("border-royal", "bg-royal-light/70", "text-royal");
+        b.classList.add("border-slate-200", "bg-coldwhite/60", "text-navy");
+      });
+      btn.classList.remove("border-slate-200", "bg-coldwhite/60", "text-navy");
+      btn.classList.add("border-royal", "bg-royal-light/70", "text-royal");
+
+      document.getElementById("wizardCatInput").value = btn.dataset.cat;
+      document.getElementById("wizardIdentifier").placeholder = "যেমন: " + btn.dataset.ph;
+      selectedCatLabel = btn.dataset.label;
+    });
+  });
+
+  // Multi-Step Navigation with Per-Step Validation
+  function goWizardStep(stepNum) {
+    if (stepNum === 2) {
+      const idEl = document.getElementById("wizardIdentifier");
+      const nameEl = document.getElementById("wizardDisplayName");
+      if (!idEl.reportValidity() || !nameEl.reportValidity()) return;
+    }
+    if (stepNum === 3) {
+      const titleEl = document.getElementById("wizardTitle");
+      const descEl = document.getElementById("wizardDesc");
+      if (!titleEl.reportValidity() || !descEl.reportValidity()) return;
+
+      // Update Summary Preview
+      document.getElementById("sumCat").textContent = selectedCatLabel;
+      document.getElementById("sumId").textContent = document.getElementById("wizardIdentifier").value.trim();
+      document.getElementById("sumTitle").textContent = titleEl.value.trim();
+      document.getElementById("sumAmount").textContent = document.getElementById("wizardAmount").value || "0";
+    }
+
+    document.querySelectorAll(".wizard-step").forEach((el) => el.classList.add("hidden"));
+    document.getElementById("wizardStep" + stepNum).classList.remove("hidden");
+
+    [1, 2, 3].forEach((i) => {
+      const tab = document.getElementById("stepTab" + i);
+      const badge = tab.querySelector("span:first-child");
+      if (i === stepNum) {
+        tab.className = "step-pill flex items-center gap-2 px-3 py-2 rounded-xl bg-royal text-white text-xs font-bold transition";
+        badge.className = "w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] shrink-0";
+      } else if (i < stepNum) {
+        tab.className = "step-pill flex items-center gap-2 px-3 py-2 rounded-xl bg-tealtrust-light text-tealtrust border border-emerald-200 text-xs font-bold transition";
+        badge.className = "w-5 h-5 rounded-full bg-tealtrust text-white flex items-center justify-center text-[11px] shrink-0";
+      } else {
+        tab.className = "step-pill flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 text-xs font-bold transition";
+        badge.className = "w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[11px] shrink-0";
+      }
+    });
+  }
+
+  // Proof Image Live Preview + Size Check
+  const proofInput = document.getElementById("proofImageInput");
+  const previewWrap = document.getElementById("proofPreviewWrap");
+  const previewImg = document.getElementById("proofPreviewImg");
+
+  if (proofInput) {
+    proofInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        alert("ইমেজ সাইজ সর্বোচ্চ ৫ MB হতে পারবে।");
+        clearProofFile();
+        return;
+      }
+      previewImg.src = URL.createObjectURL(file);
+      previewWrap.classList.remove("hidden");
+    });
+  }
+
+  function clearProofFile() {
+    if (proofInput) proofInput.value = "";
+    if (previewWrap) previewWrap.classList.add("hidden");
+  }
+</script>
 
 {% endblock %}
