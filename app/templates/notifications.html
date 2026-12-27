@@ -2,76 +2,176 @@
 {% block title %}নোটিফিকেশন — OpenProof{% endblock %}
 {% block content %}
 
-<div class="max-w-2xl mx-auto">
-  <!-- Header -->
-  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 mb-5 flex items-center justify-between">
+<div class="max-w-3xl mx-auto space-y-5 pb-8">
+
+  <!-- Minimal Header -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <h1 class="text-xl sm:text-2xl font-extrabold text-navy flex items-center gap-2">
-        <i class="fa-solid fa-bell text-royal"></i> নোটিফিকেশন
+      <h1 class="text-xl sm:text-2xl font-extrabold text-navy tracking-tight flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-royal-light text-royal inline-flex items-center justify-center text-base">
+          <i class="fa-solid fa-bell"></i>
+        </span>
+        <span>নোটিফিকেশন</span>
       </h1>
-      <p class="text-xs text-slate-500 mt-0.5">নতুন ফলোয়ার এবং আপনার থ্রেডের কমেন্ট ও রিপোর্টের আপডেট।</p>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        নতুন ফলোয়ার এবং আপনার থ্রেডের কমেন্ট ও রিপোর্টের রিয়েল-টাইম আপডেট।
+      </p>
     </div>
-    <span class="px-3 py-1 rounded-full bg-royal-light text-royal text-xs font-bold">
+
+    <span class="px-3.5 py-1.5 rounded-full bg-coldwhite border border-slate-200/80 text-navy text-xs font-bold w-fit shrink-0">
       মোট {{ notifications|length }}টি
     </span>
+  </section>
+
+  {% if notifications %}
+  <!-- Instant Type Filter Pills -->
+  <div class="flex flex-wrap gap-1.5 px-1" id="notifFilterPills">
+    <button type="button" data-filter="all"
+            class="notif-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-navy text-white transition">
+      সবগুলো
+    </button>
+    <button type="button" data-filter="follow"
+            class="notif-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-royal/40 transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-user-plus text-royal text-[11px]"></i> ফলো
+    </button>
+    <button type="button" data-filter="comment"
+            class="notif-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-tealtrust/50 transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-comment text-tealtrust text-[11px]"></i> মন্তব্য
+    </button>
+    <button type="button" data-filter="report"
+            class="notif-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:border-red-300 transition inline-flex items-center gap-1.5">
+      <i class="fa-solid fa-flag text-red-500 text-[11px]"></i> রিপোর্ট
+    </button>
   </div>
 
-  <!-- Notification List -->
-  <div class="space-y-3">
+  <!-- Grouped Notification List Container -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card overflow-hidden divide-y divide-slate-100" id="notifList">
     {% for n in notifications %}
-    <div class="bg-white rounded-2xl border {{ 'border-royal/40 bg-blue-50/20' if not n.is_read else 'border-slate-200/80' }} p-4 shadow-card flex items-start gap-3.5 transition hover:border-royal/50">
+    <div data-type="{{ n.notif_type }}"
+         class="notif-row p-4 sm:p-5 flex items-start gap-3.5 transition hover:bg-coldwhite/80 {{ 'bg-blue-50/35' if not n.is_read else 'bg-white' }}">
 
-      <!-- Actor Avatar / Type Icon -->
+      <!-- Actor Avatar + Type Badge -->
       <div class="relative shrink-0">
         {% if n.author_profile %}
         <a href="/u/{{ n.author_profile.username or n.author_profile.uid }}"
-           class="w-11 h-11 rounded-full bg-navy text-white overflow-hidden flex items-center justify-center font-bold text-sm block">
+           class="w-11 h-11 rounded-full bg-navy text-white overflow-hidden flex items-center justify-center font-extrabold text-sm block ring-2 ring-slate-100">
           {% if n.author_profile.avatar_url %}
-            <img src="{{ n.author_profile.avatar_url }}" alt="Avatar" class="w-full h-full object-cover" />
+            <img src="{{ n.author_profile.avatar_url }}" alt="{{ n.author_profile.full_name }}" class="w-full h-full object-cover" />
           {% else %}
             {{ n.author_profile.full_name[0]|upper }}
           {% endif %}
         </a>
         {% else %}
-        <div class="w-11 h-11 rounded-full bg-slate-100 text-navy flex items-center justify-center font-bold text-sm">
+        <div class="w-11 h-11 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm">
           <i class="fa-solid fa-user"></i>
         </div>
         {% endif %}
 
-        <!-- Type Mini Badge -->
-        <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center text-[9px] text-white
+        <!-- Mini Type Icon -->
+        <span class="w-5 h-5 rounded-full border-2 border-white flex items-center justify-center text-[9px] text-white absolute -bottom-0.5 -right-0.5 shadow-2xs
           {{ 'bg-royal' if n.notif_type == 'follow' else ('bg-tealtrust' if n.notif_type == 'comment' else 'bg-red-500') }}">
           <i class="fa-solid {{ 'fa-user-plus' if n.notif_type == 'follow' else ('fa-comment' if n.notif_type == 'comment' else 'fa-flag') }}"></i>
         </span>
       </div>
 
-      <!-- Message & Link -->
-      <a href="{{ n.link }}" class="flex-1 min-w-0">
-        <p class="text-xs sm:text-sm text-navy font-medium leading-relaxed">
+      <!-- Content -->
+      <a href="{{ n.link }}" class="flex-1 min-w-0 group">
+        <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+          {% if n.author_profile and n.author_profile.is_verified %}
+          <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
+               alt="Verified" class="w-3.5 h-3.5 object-contain shrink-0" />
+          {% endif %}
+          {% if n.author_profile and n.author_profile.is_admin %}
+          <img src="https://i.ibb.co.com/sdqy9Gmj/Add-Text-12-27-04-40-53.png"
+               alt="Admin" class="h-3.5 w-auto object-contain shrink-0" />
+          {% endif %}
+          {% if n.author_profile and n.author_profile.is_volunteer %}
+          <img src="https://i.ibb.co.com/WWJHBtkP/file-00000000eb2c92118b12b7fbb26c7488.png"
+               alt="Volunteer" class="h-3.5 w-auto object-contain shrink-0" />
+          {% endif %}
+
+          {% if not n.is_read %}
+          <span class="px-2 py-0.5 rounded-full bg-royal text-white font-bold text-[10px]">নতুন</span>
+          {% endif %}
+        </div>
+
+        <p class="text-xs sm:text-sm text-navy font-medium leading-relaxed group-hover:text-royal transition break-words">
           {{ n.message }}
         </p>
-        <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
-          <span><i class="fa-regular fa-clock mr-1"></i>{{ n.created_at[:16].replace('T', ' ') if n.created_at else '' }}</span>
-          {% if not n.is_read %}
-          <span class="px-2 py-0.5 rounded-full bg-royal-light text-royal font-bold text-[10px]">নতুন</span>
-          {% endif %}
+
+        <div class="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
+          <span>
+            <i class="fa-regular fa-clock mr-1"></i>{{ n.created_at[:16].replace('T', ' ') if n.created_at else '' }}
+          </span>
+          <span class="uppercase font-bold text-[10px]
+            {{ 'text-royal' if n.notif_type == 'follow' else ('text-tealtrust' if n.notif_type == 'comment' else 'text-red-500') }}">
+            {{ 'Follow' if n.notif_type == 'follow' else ('Comment' if n.notif_type == 'comment' else 'Report') }}
+          </span>
         </div>
       </a>
 
-      <a href="{{ n.link }}" class="text-slate-300 hover:text-royal self-center px-1">
-        <i class="fa-solid fa-chevron-right text-xs"></i>
-      </a>
-    </div>
-    {% else %}
-    <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-10 text-center">
-      <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
-        <i class="fa-regular fa-bell-slash"></i>
+      <!-- Right Action Indicator -->
+      <div class="flex items-center gap-2 self-center shrink-0">
+        {% if not n.is_read %}
+        <span class="w-2.5 h-2.5 rounded-full bg-royal"></span>
+        {% endif %}
+        <a href="{{ n.link }}" aria-label="Open"
+           class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-royal flex items-center justify-center transition">
+          <i class="fa-solid fa-chevron-right text-xs"></i>
+        </a>
       </div>
-      <h2 class="text-base font-bold text-navy mb-1">কোনো নোটিফিকেশন নেই</h2>
-      <p class="text-xs text-slate-500">কেউ আপনাকে ফলো করলে বা আপনার থ্রেডে কমেন্ট/রিপোর্ট করলে এখানে দেখাবে।</p>
     </div>
     {% endfor %}
+  </section>
+
+  <!-- Filtered Empty State -->
+  <div id="notifEmptyFilter" class="hidden bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-xs text-slate-500">
+    এই ক্যাটাগরিতে এখনো কোনো নোটিফিকেশন নেই।
   </div>
+
+  {% else %}
+  <!-- Overall Empty State -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-10 sm:p-14 text-center">
+    <div class="w-14 h-14 mx-auto mb-3.5 rounded-2xl bg-coldwhite border border-slate-200 text-slate-400 flex items-center justify-center text-2xl">
+      <i class="fa-regular fa-bell-slash"></i>
+    </div>
+    <h2 class="text-base sm:text-lg font-extrabold text-navy mb-1">কোনো নোটিফিকেশন নেই</h2>
+    <p class="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto mb-5">
+      কেউ আপনাকে ফলো করলে কিংবা আপনার শুরু করা থ্রেডে কমেন্ট বা রিপোর্ট করলে এখানে সাথে সাথে দেখাবে।
+    </p>
+    <a href="/search"
+       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-pill transition">
+      <i class="fa-solid fa-magnifying-glass"></i> ট্রাস্ট চেকার দেখুন
+    </a>
+  </section>
+  {% endif %}
+
 </div>
+
+<script>
+  document.querySelectorAll(".notif-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.filter;
+      document.querySelectorAll(".notif-filter-btn").forEach((b) => {
+        b.classList.remove("bg-navy", "text-white", "font-bold");
+        b.classList.add("bg-white", "border", "border-slate-200", "text-slate-600", "font-semibold");
+      });
+      btn.classList.remove("bg-white", "border", "border-slate-200", "text-slate-600", "font-semibold");
+      btn.classList.add("bg-navy", "text-white", "font-bold");
+
+      let shown = 0;
+      document.querySelectorAll(".notif-row").forEach((row) => {
+        const match = target === "all" || row.dataset.type === target;
+        row.classList.toggle("hidden", !match);
+        if (match) shown++;
+      });
+
+      const listEl = document.getElementById("notifList");
+      const emptyEl = document.getElementById("notifEmptyFilter");
+      if (listEl) listEl.classList.toggle("hidden", shown === 0);
+      if (emptyEl) emptyEl.classList.toggle("hidden", shown > 0);
+    });
+  });
+</script>
 
 {% endblock %}
