@@ -30,17 +30,51 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 
+# -------------------- NOTIFICATION, PROFILE & TRUST HELPERS --------------------
+def create_notification(recipient_email: str, actor_email: str, notif_type: str, message: str, link: str):
+    if not recipient_email or not actor_email:
+        return
+    if recipient_email.lower().strip() == actor_email.lower().strip():
+        return
+    try:
+        supabase_admin.table("notifications").insert({
+            "recipient_email": recipient_email.lower().strip(),
+            "actor_email": actor_email.lower().strip(),
+            "notif_type": notif_type,
+            "message": message,
+            "link": link,
+            "is_read": False,
+        }).execute()
+    except Exception:
+        pass
+
+
 def base_context(request: Request, active_nav: str = "home", **kwargs):
+    user = get_current_user(request)
+    unread_notif_count = 0
+    if user:
+        try:
+            res = (
+                supabase_admin.table("notifications")
+                .select("id", count="exact")
+                .eq("recipient_email", user["email"].lower())
+                .eq("is_read", False)
+                .execute()
+            )
+            unread_notif_count = res.count or 0
+        except Exception:
+            unread_notif_count = 0
+
     return {
         "request": request,
-        "user": get_current_user(request),
+        "user": user,
         "active_nav": active_nav,
         "categories": VALID_CATEGORIES,
+        "unread_notif_count": unread_notif_count,
         **kwargs,
     }
 
 
-# -------------------- PROFILE & TRUST HELPERS --------------------
 def generate_unique_uid() -> str:
     for _ in range(10):
         candidate = str(random.randint(1000000, 9999999))
@@ -315,6 +349,18 @@ async def add_review(
         "rating_type": rating_type if rating_type in ("trust", "scam") else "trust",
         "comment": comment.strip(),
     }).execute()
+
+    ent = supabase_admin.table("entities").select("creator_email, display_name").eq("id", entity_id).single().execute().data
+    if ent and ent.get("creator_email"):
+        actor_name = user.get("name") or user["email"].split("@")[0]
+        create_notification(
+            recipient_email=ent["creator_email"],
+            actor_email=user["email"],
+            notif_type="comment",
+            message=f"{actor_name} আপনার '{ent['display_name']}' থ্রেডে একটি নতুন মন্তব্য করেছেন।",
+            link=f"/search/{entity_id}",
+        )
+
     return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
 
 
@@ -389,6 +435,16 @@ async def create_report(
         entity_id = existing[0]["id"]
         new_count = existing[0]["report_count"] + 1
         supabase_admin.table("entities").update({"report_count": new_count}).eq("id", entity_id).execute()
+
+        if existing[0].get("creator_email"):
+            actor_name = user.get("name") or user["email"].split("@")[0]
+            create_notification(
+                recipient_email=existing[0]["creator_email"],
+                actor_email=user["email"],
+                notif_type="report",
+                message=f"{actor_name} আপনার '{existing[0]['display_name']}' থ্রেডে একটি নতুন রিপোর্ট যুক্ত করেছেন।",
+                link=f"/search/{entity_id}",
+            )
     else:
         ent_insert = supabase_admin.table("entities").insert({
             "category": category,
@@ -470,7 +526,6 @@ async def login_submit(request: Request, email: str = Form(...), password: str =
         res = supabase_auth.auth.sign_in_with_password({"email": clean_email, "password": password})
         full_name = (res.user.user_metadata or {}).get("full_name", clean_email.split("@")[0])
 
-        # Ensure profile row + 7-digit UID exists
         prof = ensure_profile_uid(clean_email)
         if not prof:
             supabase_admin.table("profiles").insert({
@@ -817,7 +872,6 @@ async def public_profile_page(request: Request, handle: str, tab: str = "reports
         ).data
         is_following = bool(f_chk)
 
-    # Reports Tab: যেসব থ্রেড (Entity) এই ইউজার প্রথম শুরু করেছেন
     started_entities = (
         supabase_admin.table("entities")
         .select("*")
@@ -827,7 +881,6 @@ async def public_profile_page(request: Request, handle: str, tab: str = "reports
     ).data or []
     total_reported = len(started_entities)
 
-    # Community Tab: কমেন্ট + অন্যের থ্রেডে ফলো-আপ রিপোর্ট
     user_reviews = (
         supabase_admin.table("reviews")
         .select("*, entities(id, category, identifier, display_name)")
@@ -890,6 +943,16 @@ async def toggle_follow_profile(request: Request, handle: str):
             "follower_email": viewer["email"],
             "target_profile_id": prof["id"],
         }).execute()
+        actor_prof = ensure_profile_uid(viewer["email"])
+        actor_handle = (actor_prof.get("username") or actor_prof.get("uid")) if actor_prof else ""
+        actor_name = viewer.get("name") or viewer["email"].split("@")[0]
+        create_notification(
+            recipient_email=prof["email"],
+            actor_email=viewer["email"],
+            notif_type="follow",
+            message=f"{actor_name} আপনাকে ফলো করেছেন।",
+            link=f"/u/{actor_handle}" if actor_handle else "/notification",
+        )
     return RedirectResponse(url=f"/u/{handle}", status_code=303)
 
 
@@ -907,7 +970,36 @@ async def report_user_profile(request: Request, handle: str, reason: str = Form(
     return RedirectResponse(url=f"/u/{handle}?reported=1", status_code=303)
 
 
-# -------------------- 8. ADMIN PANEL (admin@gmail.com ONLY) --------------------
+# -------------------- 8. NOTIFICATIONS (/notification) --------------------
+@app.get("/notification", response_class=HTMLResponse)
+@app.get("/notifications", response_class=HTMLResponse)
+async def notifications_page(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    rows = (
+        supabase_admin.table("notifications")
+        .select("*")
+        .eq("recipient_email", user["email"].lower())
+        .order("created_at", desc=True)
+        .limit(50)
+        .execute()
+    ).data or []
+
+    attach_author_profiles(rows, "actor_email")
+
+    unread_ids = [r["id"] for r in rows if not r.get("is_read")]
+    if unread_ids:
+        supabase_admin.table("notifications").update({"is_read": True}).in_("id", unread_ids).execute()
+
+    return templates.TemplateResponse(
+        "notifications.html",
+        base_context(request, active_nav="notification", notifications=rows),
+    )
+
+
+# -------------------- 9. ADMIN PANEL (admin@gmail.com ONLY) --------------------
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_panel(request: Request):
     user = get_current_user(request)
