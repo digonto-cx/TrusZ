@@ -130,17 +130,16 @@ def attach_author_profiles(items: list, email_field: str = "reporter_email"):
     if emails:
         profs = (
             supabase_admin.table("profiles")
-            .select("email, uid, username, full_name, avatar_url, is_verified")
+            .select("email, uid, username, full_name, avatar_url, is_verified, is_volunteer")
             .in_("email", emails)
             .execute()
         ).data or []
         for p in profs:
+            p["is_admin"] = p["email"].lower() == settings.ADMIN_EMAIL.lower()
             profile_map[p["email"]] = p
     for item in items:
         item["author_profile"] = profile_map.get(item.get(email_field))
     return items
-
-
 def recalculate_entity_trust(entity_id: int):
     ent_res = supabase_admin.table("entities").select("*").eq("id", entity_id).single().execute()
     ent = ent_res.data
