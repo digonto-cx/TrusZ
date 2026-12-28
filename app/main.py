@@ -1410,7 +1410,110 @@ async def admin_toggle_xs(
     }).eq("id", entity_id).execute()
     return RedirectResponse(url="/admin", status_code=303)
 
+# -------------------- ADMIN USERS MANAGEMENT (/admin/users, 20/page) --------------------
+@app.get("/admin/users", response_class=HTMLResponse)
+async def admin_users_page(request: Request, page: int = 1, q: str = ""):
+    user = get_current_user(request)
+    if not user or not user.get("is_admin"):
+        return RedirectResponse(url="/login", status_code=303)
 
+    per_page = 20
+    page = max(1, page)
+    start = (page - 1) * per_page
+    end = start + per_page - 1
+    clean_q = (q or "").strip()
+
+    query = supabase_admin.table("profiles").select("*", count="exact")
+    if clean_q:
+        query = query.or_(
+            f"full_name.ilike.%{clean_q}%,email.ilike.%{clean_q}%,username.ilike.%{clean_q}%,uid.ilike.%{clean_q}%"
+        )
+
+    res = query.order("created_at", desc=True).range(start, end).execute()
+    total_users = res.count or 0
+    total_pages = max(1, math.ceil(total_users / per_page))
+    profiles = res.data or []
+
+    banned_res = (
+        supabase_admin.table("profiles")
+        .select("id", count="exact")
+        .eq("is_banned", True)
+        .execute()
+    )
+    banned_count = banned_res.count or 0
+
+    return templates.TemplateResponse(
+        "admin_users.html",
+        base_context(
+            request,
+            active_nav="admin",
+            profiles=profiles,
+            q=clean_q,
+            page=page,
+            total_pages=total_pages,
+            total_users=total_users,
+            banned_count=banned_count,
+            has_prev=page > 1,
+            has_next=page < total_pages,
+            admin_email=settings.ADMIN_EMAIL.lower(),
+        ),
+    )
+
+
+@app.post("/admin/users/{profile_id}/badges")
+async def admin_users_update_badges(
+    request: Request,
+    profile_id: str,
+    is_verified: Optional[str] = Form(None),
+    is_volunteer: Optional[str] = Form(None),
+    page: int = Form(1),
+    q: str = Form(""),
+):
+    require_admin(request)
+    supabase_admin.table("profiles").update({
+        "is_verified": is_verified == "on",
+        "is_volunteer": is_volunteer == "on",
+    }).eq("id", profile_id).execute()
+    return RedirectResponse(url=f"/admin/users?page={page}&q={q}", status_code=303)
+
+
+@app.post("/admin/users/{profile_id}/ban")
+async def admin_users_toggle_ban(
+    request: Request,
+    profile_id: str,
+    page: int = Form(1),
+    q: str = Form(""),
+):
+    require_admin(request)
+    row = supabase_admin.table("profiles").select("email, is_banned").eq("id", profile_id).single().execute().data
+    if row and row["email"].lower() != settings.ADMIN_EMAIL.lower():
+        supabase_admin.table("profiles").update({
+            "is_banned": not bool(row.get("is_banned", False))
+        }).eq("id", profile_id).execute()
+    return RedirectResponse(url=f"/admin/users?page={page}&q={q}", status_code=303)
+
+
+@app.post("/admin/users/{profile_id}/delete")
+async def admin_users_delete(
+    request: Request,
+    profile_id: str,
+    page: int = Form(1),
+    q: str = Form(""),
+):
+    require_admin(request)
+    row = supabase_admin.table("profiles").select("email").eq("id", profile_id).execute().data
+    if row and row[0]["email"].lower() == settings.ADMIN_EMAIL.lower():
+        raise HTTPException(status_code=400, detail="Admin অ্যাকাউন্ট ডিলিট করা যাবে না।")
+
+    # profiles থেকে ডিলিট করা
+    supabase_admin.table("profiles").delete().eq("id", profile_id).execute()
+    # Supabase Auth থেকেও ডিলিট করা (Ghost প্রোফাইল হলে exception ignore করবে)
+    try:
+        supabase_admin.auth.admin.delete_user(profile_id)
+    except Exception:
+        pass
+
+    return RedirectResponse(url=f"/admin/users?page={page}&q={q}", status_code=303)
 @app.post("/admin/xs/{entity_id}/ghost-review")
 async def admin_create_ghost_review(
     request: Request,
