@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Entity ম্যানেজমেন্ট — OpenProof Admin{% endblock %}
+{% block content %}
+
+<div class="max-w-6xl mx-auto space-y-6 pb-10">
+
+  <!-- Top Header -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="/admin" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-royal mb-2 transition">
+        <i class="fa-solid fa-arrow-left"></i> Admin Panel-এ ফিরে যান
+      </a>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-navy tracking-tight">Entity ম্যানেজমেন্ট</h1>
+      <p class="text-xs text-slate-500 mt-0.5">সকল ওয়েবসাইট, লিংক, টেলিগ্রাম ও পেমেন্ট নম্বর (প্রতি পেজে ২০টি) — Status, Score, XS ও Delete কন্ট্রোল।</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 text-center shrink-0">
+      <div class="px-4 py-2.5 rounded-2xl bg-coldwhite border border-slate-200/80">
+        <p class="text-lg font-extrabold text-navy leading-none">{{ total_entities }}</p>
+        <p class="text-[11px] text-slate-500 mt-1">মোট Entity</p>
+      </div>
+      <div class="px-4 py-2.5 rounded-2xl bg-royal-light border border-blue-100">
+        <p class="text-lg font-extrabold text-royal leading-none">{{ xs_count }}</p>
+        <p class="text-[11px] text-royal mt-1">XS Active</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search + Category & XS Filters -->
+  <section class="space-y-3">
+    <form action="/admin/entities" method="GET"
+          class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-2 flex items-center gap-2">
+      <input type="hidden" name="category" value="{{ selected_category }}" />
+      {% if xs_only %}<input type="hidden" name="xs" value="1" />{% endif %}
+      <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm ml-3 shrink-0"></i>
+      <input type="text" name="q" value="{{ q }}" placeholder="নাম, ডোমেইন, @telegram বা নম্বর দিয়ে খুঁজুন..."
+             class="flex-1 bg-transparent py-2 text-sm text-navy placeholder-slate-400 focus:outline-none min-w-0" />
+      {% if q %}
+      <a href="/admin/entities?category={{ selected_category }}{% if xs_only %}&xs=1{% endif %}"
+         class="w-8 h-8 rounded-xl text-slate-400 hover:text-navy hover:bg-slate-100 flex items-center justify-center text-xs shrink-0">
+        <i class="fa-solid fa-xmark"></i>
+      </a>
+      {% endif %}
+      <button type="submit" class="px-5 py-2 rounded-xl bg-navy hover:bg-royal text-white text-xs font-bold transition shrink-0">
+        খুঁজুন
+      </button>
+    </form>
+
+    <div class="flex flex-wrap items-center gap-1.5 px-1">
+      <a href="/admin/entities{% if q %}?q={{ q }}{% endif %}"
+         class="px-3.5 py-1.5 rounded-full text-xs font-bold transition {{ 'bg-navy text-white' if (not selected_category and not xs_only) else 'bg-white border border-slate-200 text-slate-600 hover:border-royal' }}">
+        সবগুলো
+      </a>
+      {% for key, label in categories.items() %}
+      <a href="/admin/entities?category={{ key }}{% if q %}&q={{ q }}{% endif %}{% if xs_only %}&xs=1{% endif %}"
+         class="px-3 py-1.5 rounded-full text-xs font-semibold transition {{ 'bg-royal text-white' if selected_category == key else 'bg-white border border-slate-200 text-slate-600 hover:border-royal' }}">
+        {{ key|upper }}
+      </a>
+      {% endfor %}
+      <a href="/admin/entities?xs={{ '' if xs_only else '1' }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+         class="px-3.5 py-1.5 rounded-full text-xs font-bold transition inline-flex items-center gap-1 {{ 'bg-royal text-white shadow-2xs' if xs_only else 'bg-royal-light text-royal border border-blue-200 hover:bg-blue-100' }}">
+        <i class="fa-solid fa-user-secret text-[11px]"></i> XS Only
+      </a>
+    </div>
+  </section>
+
+  <!-- Entities List -->
+  {% if entities %}
+  <section class="space-y-3">
+    {% for e in entities %}
+    <article class="bg-white rounded-2xl border {{ 'border-royal/50 bg-blue-50/15' if e.is_xs else 'border-slate-200/80' }} shadow-card p-4 sm:p-5 space-y-3.5">
+
+      <!-- Top Info Row -->
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span class="px-2 py-0.5 rounded-md bg-coldwhite border border-slate-200 text-[10.5px] font-bold uppercase text-royal">
+              {{ e.category }}
+            </span>
+            {% if e.is_xs %}
+            <span class="px-2.5 py-0.5 rounded-full bg-royal text-white text-[10px] font-extrabold tracking-wide">
+              XS ACTIVE
+            </span>
+            {% endif %}
+            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold uppercase
+              {{ 'bg-tealtrust-light text-tealtrust' if e.status == 'trusted' else ('bg-red-50 text-red-600' if e.status == 'scam' else ('bg-amber-50 text-amber-600' if e.status == 'caution' else 'bg-slate-100 text-slate-500')) }}">
+              {{ e.status }} ({{ e.trust_score }})
+            </span>
+          </div>
+
+          <a href="/search/{{ e.id }}" target="_blank" class="font-extrabold text-navy hover:text-royal text-base block truncate">
+            {{ e.display_name }}
+          </a>
+          <p class="text-xs text-slate-500 break-all mt-0.5">
+            {{ e.identifier }} • আসল রিপোর্ট: <strong class="text-red-500">{{ e.report_count }}</strong> • আপভোট: <strong class="text-tealtrust">{{ e.upvotes }}</strong>
+          </p>
+        </div>
+
+        <!-- Delete Button -->
+        <form action="/admin/entities/{{ e.id }}/delete" method="POST"
+              onsubmit="return confirm('আপনি কি নিশ্চিতভাবে {{ e.display_name }} ({{ e.identifier }}) এবং এর সব রিপোর্ট ডিলিট করতে চান?')"
+              class="shrink-0">
+          <input type="hidden" name="page" value="{{ page }}" />
+          <input type="hidden" name="category" value="{{ selected_category }}" />
+          <input type="hidden" name="q" value="{{ q }}" />
+          <input type="hidden" name="xs" value="{{ '1' if xs_only else '' }}" />
+          <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-bold transition">
+            <i class="fa-solid fa-trash mr-1"></i> Delete
+          </button>
+        </form>
+      </div>
+
+      <!-- Controls Row: Status/Score + XS Toggle -->
+      <div class="pt-3 border-t border-slate-100 grid lg:grid-cols-2 gap-3">
+        <!-- Update Status & Score -->
+        <form action="/admin/entities/{{ e.id }}/update" method="POST"
+              class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-coldwhite border border-slate-200/70">
+          <input type="hidden" name="page" value="{{ page }}" />
+          <input type="hidden" name="category" value="{{ selected_category }}" />
+          <input type="hidden" name="q" value="{{ q }}" />
+          <input type="hidden" name="xs" value="{{ '1' if xs_only else '' }}" />
+
+          <span class="text-[11px] font-bold text-slate-500 mr-1">Status:</span>
+          <select name="status" class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-navy">
+            {% for st in ['trusted', 'unverified', 'caution', 'scam'] %}
+            <option value="{{ st }}" {{ 'selected' if e.status == st else '' }}>{{ st }}</option>
+            {% endfor %}
+          </select>
+
+          <input type="number" name="trust_score" value="{{ e.trust_score }}" min="0" max="100" title="Trust Score"
+                 class="w-16 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-center" />
+
+          <button type="submit" class="ml-auto px-3.5 py-1.5 rounded-lg bg-navy hover:bg-royal text-white text-xs font-bold transition">
+            Save
+          </button>
+        </form>
+
+        <!-- Toggle XS Mode & Boost Settings -->
+        <form action="/admin/entities/{{ e.id }}/xs" method="POST"
+              class="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-coldwhite border border-slate-200/70">
+          <input type="hidden" name="page" value="{{ page }}" />
+          <input type="hidden" name="category" value="{{ selected_category }}" />
+          <input type="hidden" name="q" value="{{ q }}" />
+          <input type="hidden" name="xs" value="{{ '1' if xs_only else '' }}" />
+
+          <span class="text-[11px] font-bold text-royal mr-1"><i class="fa-solid fa-user-secret"></i> XS:</span>
+          <input type="number" name="xs_boost_score" value="{{ e.xs_boost_score or 95 }}" min="50" max="100" title="XS Score"
+                 class="w-14 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-center" />
+          <input type="number" name="xs_boost_upvotes" value="{{ e.xs_boost_upvotes or 45 }}" min="0" title="XS Upvotes"
+                 class="w-16 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-center" />
+
+          <button type="submit"
+                  class="ml-auto px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ 'bg-red-500 hover:bg-red-600 text-white' if e.is_xs else 'bg-royal hover:bg-royal-dark text-white' }}">
+            {{ 'XS বন্ধ' if e.is_xs else 'XS চালু' }}
+          </button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <!-- 20 Per Page Prev / Next Pagination -->
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-card">
+    <span class="text-xs text-slate-500">
+      পৃষ্ঠা <strong class="text-navy">{{ page }}</strong> / <strong class="text-navy">{{ total_pages }}</strong> (প্রতি পেজে ২০টি)
+    </span>
+
+    <div class="flex items-center gap-2">
+      {% if has_prev %}
+      <a href="/admin/entities?page={{ page - 1 }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if q %}&q={{ q }}{% endif %}{% if xs_only %}&xs=1{% endif %}"
+         class="px-4 py-2 rounded-full border border-slate-200 text-xs font-bold text-navy hover:bg-coldwhite transition">
+        &larr; Prev
+      </a>
+      {% else %}
+      <span class="px-4 py-2 rounded-full border border-slate-100 text-xs font-bold text-slate-300 cursor-not-allowed">&larr; Prev</span>
+      {% endif %}
+
+      {% if has_next %}
+      <a href="/admin/entities?page={{ page + 1 }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if q %}&q={{ q }}{% endif %}{% if xs_only %}&xs=1{% endif %}"
+         class="px-5 py-2 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-sm transition">
+        Next &rarr;
+      </a>
+      {% else %}
+      <span class="px-5 py-2 rounded-full border border-slate-100 text-xs font-bold text-slate-300 cursor-not-allowed">Next &rarr;</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% else %}
+  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-10 text-center text-xs text-slate-500">
+    কোনো Entity পাওয়া যায়নি।
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
