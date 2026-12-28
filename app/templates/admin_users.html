@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}ইউজার ম্যানেজমেন্ট — OpenProof Admin{% endblock %}
+{% block content %}
+
+<div class="max-w-6xl mx-auto space-y-6 pb-10">
+
+  <!-- Top Header -->
+  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="/admin" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-royal mb-2 transition">
+        <i class="fa-solid fa-arrow-left"></i> Admin Panel-এ ফিরে যান
+      </a>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-navy tracking-tight">ইউজার ম্যানেজমেন্ট</h1>
+      <p class="text-xs text-slate-500 mt-0.5">সকল ইউজার লিস্ট (প্রতি পেজে ২০ জন) — ব্যাজ, ব্যান/আনব্যান ও ডিলিট কন্ট্রোল।</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 text-center shrink-0">
+      <div class="px-4 py-2.5 rounded-2xl bg-coldwhite border border-slate-200/80">
+        <p class="text-lg font-extrabold text-royal leading-none">{{ total_users }}</p>
+        <p class="text-[11px] text-slate-500 mt-1">মোট ইউজার</p>
+      </div>
+      <div class="px-4 py-2.5 rounded-2xl bg-red-50/70 border border-red-100">
+        <p class="text-lg font-extrabold text-red-600 leading-none">{{ banned_count }}</p>
+        <p class="text-[11px] text-red-500 mt-1">ব্যান করা</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Search Bar -->
+  <form action="/admin/users" method="GET"
+        class="bg-white rounded-2xl border border-slate-200/80 shadow-card p-2 flex items-center gap-2">
+    <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm ml-3 shrink-0"></i>
+    <input type="text" name="q" value="{{ q }}" placeholder="নাম, ইমেইল, @username বা ৭ ডিজিটের UID দিয়ে খুঁজুন..."
+           class="flex-1 bg-transparent py-2 text-sm text-navy placeholder-slate-400 focus:outline-none min-w-0" />
+    {% if q %}
+    <a href="/admin/users" class="w-8 h-8 rounded-xl text-slate-400 hover:text-navy hover:bg-slate-100 flex items-center justify-center text-xs shrink-0">
+      <i class="fa-solid fa-xmark"></i>
+    </a>
+    {% endif %}
+    <button type="submit" class="px-5 py-2 rounded-xl bg-navy hover:bg-royal text-white text-xs font-bold transition shrink-0">
+      খুঁজুন
+    </button>
+  </form>
+
+  <!-- Users List -->
+  {% if profiles %}
+  <section class="space-y-3">
+    {% for p in profiles %}
+    {% set is_self_admin = (p.email.lower() == admin_email) %}
+    <article class="bg-white rounded-2xl border {{ 'border-red-200 bg-red-50/20' if p.is_banned else 'border-slate-200/80' }} shadow-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+
+      <!-- Left: Avatar & Info -->
+      <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+        <a href="/u/{{ p.username or p.uid }}" target="_blank"
+           class="w-11 h-11 rounded-full bg-navy text-white font-extrabold text-sm flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-slate-100">
+          {% if p.avatar_url %}
+            <img src="{{ p.avatar_url }}" alt="{{ p.full_name }}" class="w-full h-full object-cover" />
+          {% else %}
+            {{ (p.full_name or p.email)[0]|upper }}
+          {% endif %}
+        </a>
+
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <a href="/u/{{ p.username or p.uid }}" target="_blank" class="font-extrabold text-navy hover:text-royal text-sm truncate">
+              {{ p.full_name }}
+            </a>
+
+            {% if p.is_verified %}
+            <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
+                 alt="Verified" class="w-4 h-4 object-contain" />
+            {% endif %}
+            {% if is_self_admin %}
+            <img src="https://i.ibb.co.com/sdqy9Gmj/Add-Text-12-27-04-40-53.png"
+                 alt="Admin" class="h-4 w-auto object-contain" />
+            {% endif %}
+            {% if p.is_volunteer %}
+            <img src="https://i.ibb.co.com/WWJHBtkP/file-00000000eb2c92118b12b7fbb26c7488.png"
+                 alt="Volunteer" class="h-4 w-auto object-contain" />
+            {% endif %}
+
+            {% if p.is_banned %}
+            <span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold uppercase">Banned</span>
+            {% else %}
+            <span class="px-2 py-0.5 rounded-full bg-tealtrust-light text-tealtrust text-[10px] font-bold">Active</span>
+            {% endif %}
+          </div>
+
+          <p class="text-xs text-slate-500 break-all mt-0.5">
+            {{ p.email }} • <span class="font-semibold">@{{ p.username or p.uid }}</span> • UID: {{ p.uid }}
+          </p>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            Provider: <span class="uppercase font-semibold">{{ p.provider or 'email' }}</span> • যোগদান: {{ p.created_at[:10] if p.created_at else '' }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Badge Controls + Ban/Unban + Delete -->
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+
+        <!-- Badges Form -->
+        <form action="/admin/users/{{ p.id }}/badges" method="POST" class="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="page" value="{{ page }}" />
+          <input type="hidden" name="q" value="{{ q }}" />
+
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy bg-coldwhite px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
+            <input type="checkbox" name="is_verified" {{ 'checked' if p.is_verified else '' }} class="accent-royal w-3.5 h-3.5" />
+            <span>Verified</span>
+          </label>
+
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy bg-coldwhite px-2.5 py-1.5 rounded-xl border border-slate-200 cursor-pointer">
+            <input type="checkbox" name="is_volunteer" {{ 'checked' if p.is_volunteer else '' }} class="accent-tealtrust w-3.5 h-3.5" />
+            <span>Volunteer</span>
+          </label>
+
+          <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-navy hover:bg-royal text-white text-xs font-bold transition">
+            Save
+          </button>
+        </form>
+
+        <!-- Ban / Unban & Delete (Admin ছাড়া বাকিদের জন্য) -->
+        {% if not is_self_admin %}
+        <form action="/admin/users/{{ p.id }}/ban" method="POST">
+          <input type="hidden" name="page" value="{{ page }}" />
+          <input type="hidden" name="q" value="{{ q }}" />
+          <button type="submit"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition {{ 'bg-tealtrust-light text-tealtrust border border-emerald-200 hover:bg-emerald-100' if p.is_banned else 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100' }}">
+            <i class="fa-solid {{ 'fa-unlock' if p.is_banned else 'fa-ban' }} mr-1"></i>
+            {{ 'Unban' if p.is_banned else 'Ban' }}
+          </button>
+        </form>
+
+        <form action="/admin/users/{{ p.id }}/delete" method="POST"
+              onsubmit="return confirm('আপনি কি নিশ্চিতভাবে {{ p.full_name }} ({{ p.email }}) অ্যাকাউন্টটি স্থায়ীভাবে ডিলিট করতে চান?')">
+          <input type="hidden" name="page" value="{{ page }}" />
+          <input type="hidden" name="q" value="{{ q }}" />
+          <button type="submit"
+                  class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-xs font-bold transition">
+            <i class="fa-solid fa-trash mr-1"></i> Delete
+          </button>
+        </form>
+        {% endif %}
+
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <!-- 20 Per Page Prev / Next Pagination -->
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-card">
+    <span class="text-xs text-slate-500">
+      পৃষ্ঠা <strong class="text-navy">{{ page }}</strong> / <strong class="text-navy">{{ total_pages }}</strong> (প্রতি পেজে ২০ জন)
+    </span>
+
+    <div class="flex items-center gap-2">
+      {% if has_prev %}
+      <a href="/admin/users?page={{ page - 1 }}{% if q %}&q={{ q }}{% endif %}"
+         class="px-4 py-2 rounded-full border border-slate-200 text-xs font-bold text-navy hover:bg-coldwhite transition">
+        &larr; Prev
+      </a>
+      {% else %}
+      <span class="px-4 py-2 rounded-full border border-slate-100 text-xs font-bold text-slate-300 cursor-not-allowed">
+        &larr; Prev
+      </span>
+      {% endif %}
+
+      {% if has_next %}
+      <a href="/admin/users?page={{ page + 1 }}{% if q %}&q={{ q }}{% endif %}"
+         class="px-5 py-2 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-sm transition">
+        Next &rarr;
+      </a>
+      {% else %}
+      <span class="px-5 py-2 rounded-full border border-slate-100 text-xs font-bold text-slate-300 cursor-not-allowed">
+        Next &rarr;
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% else %}
+  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-10 text-center text-xs text-slate-500">
+    কোনো ইউজার পাওয়া যায়নি।
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
