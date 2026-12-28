@@ -1070,7 +1070,120 @@ async def edit_profile_page(request: Request):
         "profile_edit.html",
         base_context(request, active_nav="profile", profile=prof),
     )
+# -------------------- ADMIN ENTITIES MANAGEMENT (/admin/entities & /admin/entiri) --------------------
+@app.get("/admin/entities", response_class=HTMLResponse)
+@app.get("/admin/entiri", response_class=HTMLResponse)
+async def admin_entities_page(
+    request: Request,
+    page: int = 1,
+    category: str = "",
+    q: str = "",
+    xs: str = "",
+):
+    user = get_current_user(request)
+    if not user or not user.get("is_admin"):
+        return RedirectResponse(url="/login", status_code=303)
 
+    per_page = 20
+    page = max(1, page)
+    start = (page - 1) * per_page
+    end = start + per_page - 1
+    clean_q = (q or "").strip()
+
+    query = supabase_admin.table("entities").select("*", count="exact")
+    if category and category in VALID_CATEGORIES:
+        query = query.eq("category", category)
+    if xs == "1":
+        query = query.eq("is_xs", True)
+    if clean_q:
+        query = query.or_(f"display_name.ilike.%{clean_q}%,identifier.ilike.%{clean_q}%")
+
+    res = query.order("created_at", desc=True).range(start, end).execute()
+    total_entities = res.count or 0
+    total_pages = max(1, math.ceil(total_entities / per_page))
+    entities = res.data or []
+
+    xs_count_res = (
+        supabase_admin.table("entities")
+        .select("id", count="exact")
+        .eq("is_xs", True)
+        .execute()
+    )
+    xs_count = xs_count_res.count or 0
+
+    return templates.TemplateResponse(
+        "admin_entities.html",
+        base_context(
+            request,
+            active_nav="admin",
+            entities=entities,
+            selected_category=category,
+            q=clean_q,
+            xs_only=(xs == "1"),
+            page=page,
+            total_pages=total_pages,
+            total_entities=total_entities,
+            xs_count=xs_count,
+            has_prev=page > 1,
+            has_next=page < total_pages,
+        ),
+    )
+
+
+@app.post("/admin/entities/{entity_id}/update")
+async def admin_entities_update(
+    request: Request,
+    entity_id: int,
+    status: str = Form(...),
+    trust_score: int = Form(...),
+    page: int = Form(1),
+    category: str = Form(""),
+    q: str = Form(""),
+    xs: str = Form(""),
+):
+    require_admin(request)
+    supabase_admin.table("entities").update({
+        "status": status if status in ("trusted", "unverified", "caution", "scam") else "unverified",
+        "trust_score": max(0, min(100, trust_score)),
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
+
+
+@app.post("/admin/entities/{entity_id}/xs")
+async def admin_entities_toggle_xs(
+    request: Request,
+    entity_id: int,
+    xs_boost_score: int = Form(95),
+    xs_boost_upvotes: int = Form(45),
+    page: int = Form(1),
+    category: str = Form(""),
+    q: str = Form(""),
+    xs: str = Form(""),
+):
+    require_admin(request)
+    row = supabase_admin.table("entities").select("is_xs").eq("id", entity_id).single().execute().data
+    new_state = not bool(row.get("is_xs", False))
+    supabase_admin.table("entities").update({
+        "is_xs": new_state,
+        "xs_boost_score": max(50, min(100, xs_boost_score)),
+        "xs_boost_upvotes": max(0, xs_boost_upvotes),
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
+
+
+@app.post("/admin/entities/{entity_id}/delete")
+async def admin_entities_delete(
+    request: Request,
+    entity_id: int,
+    page: int = Form(1),
+    category: str = Form(""),
+    q: str = Form(""),
+    xs: str = Form(""),
+):
+    require_admin(request)
+    supabase_admin.table("entities").delete().eq("id", entity_id).execute()
+    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
+    
 
 @app.post("/profile/edit")
 async def edit_profile_submit(
