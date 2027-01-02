@@ -2,9 +2,44 @@
 {% block title %}{{ entity.display_name }} ({{ entity.identifier }}) — OpenProof{% endblock %}
 {% block content %}
 
-{% set score = entity.trust_score %}
-{% set dash_offset = 251.2 - (251.2 * score / 100) %}
-{% set score_color = '#10B981' if score >= 70 else ('#EF4444' if score < 35 else '#F59E0B') %}
+{# রিস্ক লেভেল ও স্ট্যাটাস অনুযায়ী Nakano ডাইনামিক হিরো থিম #}
+{% set h_score = entity.trust_score %}
+{% set h_status = entity.status %}
+{% if h_status == 'scam' or h_score < 35 %}
+  {% set theme_bg = 'bg-gradient-to-br from-[#23090D] via-[#3A0E16] to-[#121620] border-red-900/50' %}
+  {% set accent_text = 'text-red-400' %}
+  {% set accent_dot = 'bg-red-400' %}
+  {% set accent_stroke = '#F87171' %}
+  {% set accent_pill = 'bg-red-500/20 text-red-200 border-red-400/30' %}
+  {% set risk_title = 'উচ্চ ঝুঁকিপূর্ণ / স্ক্যাম সতর্কতা' %}
+  {% set note_box = 'bg-red-950/60 border-red-400/30 text-red-100' %}
+{% elif h_status == 'caution' or (entity.report_count or 0) > 0 %}
+  {% set theme_bg = 'bg-gradient-to-br from-[#241705] via-[#3B2609] to-[#121620] border-amber-800/50' %}
+  {% set accent_text = 'text-amber-300' %}
+  {% set accent_dot = 'bg-amber-400' %}
+  {% set accent_stroke = '#FBBF24' %}
+  {% set accent_pill = 'bg-amber-500/20 text-amber-200 border-amber-400/30' %}
+  {% set risk_title = 'সতর্কতা সংকেত (Caution)' %}
+  {% set note_box = 'bg-amber-950/60 border-amber-400/30 text-amber-100' %}
+{% elif h_status == 'trusted' and h_score >= 70 %}
+  {% set theme_bg = 'bg-gradient-to-br from-[#041F16] via-[#073B2A] to-[#0B1714] border-emerald-800/50' %}
+  {% set accent_text = 'text-emerald-300' %}
+  {% set accent_dot = 'bg-emerald-400' %}
+  {% set accent_stroke = '#34D399' %}
+  {% set accent_pill = 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30' %}
+  {% set risk_title = 'নিরাপদ ও বিশ্বস্ত (Trusted)' %}
+  {% set note_box = 'bg-emerald-950/60 border-emerald-400/30 text-emerald-100' %}
+{% else %}
+  {% set theme_bg = 'bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#0F172A] border-blue-900/50' %}
+  {% set accent_text = 'text-sky-300' %}
+  {% set accent_dot = 'bg-sky-400' %}
+  {% set accent_stroke = '#38BDF8' %}
+  {% set accent_pill = 'bg-sky-500/20 text-sky-200 border-sky-400/30' %}
+  {% set risk_title = 'পর্যবেক্ষণাধীন (Unverified)' %}
+  {% set note_box = 'bg-slate-900/70 border-sky-400/30 text-sky-100' %}
+{% endif %}
+
+{% set h_arc = 157 - (157 * h_score / 100) %}
 
 <div class="max-w-5xl mx-auto space-y-6 pb-8">
 
@@ -20,132 +55,178 @@
   </div>
 
   <!-- =========================================================
-       MAIN ENTITY HEADER + SEPARATE THREAD STARTER CARD
+       NAKANO RISK-ADAPTIVE SECURITY OVERVIEW HERO
        ========================================================= -->
-  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-8">
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2 mb-3">
-          <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-royal-light text-royal uppercase">
-            {{ categories.get(entity.category, entity.category) }}
+  <section class="{{ theme_bg }} rounded-3xl border shadow-xl p-5 sm:p-8 text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-[0.12] pointer-events-none"
+         style="background-image: radial-gradient(#FFFFFF 1px, transparent 1px); background-size: 18px 18px;"></div>
+
+    <div class="relative z-10 space-y-5">
+      <!-- Top Status Row -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex items-center gap-2 text-xs font-semibold {{ accent_text }}">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full {{ accent_dot }} opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 {{ accent_dot }}"></span>
           </span>
-          {% if entity.status == 'trusted' %}
-            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-tealtrust-light text-tealtrust inline-flex items-center gap-1">
-              <i class="fa-solid fa-circle-check"></i> বিশ্বস্ত (Trusted)
-            </span>
-          {% elif entity.status == 'scam' %}
-            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-red-50 text-red-600 inline-flex items-center gap-1">
-              <i class="fa-solid fa-triangle-exclamation"></i> স্ক্যাম সতর্কতা
-            </span>
-          {% elif entity.status == 'caution' %}
-            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-600 inline-flex items-center gap-1">
-              <i class="fa-solid fa-circle-exclamation"></i> সতর্ক থাকুন
-            </span>
+          <span>{{ 'Official OpenProof Assessment' if entity.official_marked else 'Live Security Overview' }}</span>
+        </div>
+
+        <span class="px-3 py-1 rounded-full border text-[11px] font-bold uppercase {{ accent_pill }}">
+          {{ categories.get(entity.category, entity.category) }} • {{ risk_title }}
+        </span>
+      </div>
+
+      <!-- Main Info + Semi-Circle Gauge -->
+      <div class="grid md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-7 min-w-0">
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white break-words">
+            {{ entity.display_name }}
+          </h1>
+          <p class="text-xs sm:text-sm text-white/75 break-all mt-1">
+            {{ entity.identifier }}
+          </p>
+
+          <!-- Thread Starter Card (Glass Style) -->
+          {% if starter_profile %}
+          <div class="mt-4 inline-flex items-center gap-3 p-2.5 pr-4 rounded-2xl bg-white/10 backdrop-blur border border-white/15">
+            <a href="/u/{{ starter_profile.username or starter_profile.uid }}"
+               class="w-9 h-9 rounded-full bg-white text-navy text-xs font-extrabold flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-white/30">
+              {% if starter_profile.avatar_url %}
+                <img src="{{ starter_profile.avatar_url }}" alt="{{ starter_profile.full_name }}" class="w-full h-full object-cover" />
+              {% else %}
+                {{ starter_profile.full_name[0]|upper }}
+              {% endif %}
+            </a>
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider {{ accent_text }} leading-none mb-0.5">
+                <i class="fa-solid fa-thumbtack mr-1"></i>থ্রেড শুরু করেছেন
+              </p>
+              <a href="/u/{{ starter_profile.username or starter_profile.uid }}"
+                 class="text-xs font-bold text-white hover:underline inline-flex items-center gap-1 flex-wrap">
+                <span>{{ starter_profile.full_name }}</span>
+                {% if starter_profile.is_verified %}
+                <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
+                     alt="Verified" class="w-3.5 h-3.5 object-contain" />
+                {% endif %}
+                {% if starter_profile.is_admin %}
+                <img src="https://i.ibb.co.com/sdqy9Gmj/Add-Text-12-27-04-40-53.png"
+                     alt="Admin" class="h-3.5 w-auto object-contain bg-white/90 rounded px-1" />
+                {% endif %}
+                {% if starter_profile.is_volunteer %}
+                <img src="https://i.ibb.co.com/WWJHBtkP/file-00000000eb2c92118b12b7fbb26c7488.png"
+                     alt="Volunteer" class="h-3.5 w-auto object-contain" />
+                {% endif %}
+              </a>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Nakano Signal Wave SVG -->
+          <svg class="w-full h-12 mt-4 opacity-85" viewBox="0 0 360 56" fill="none" preserveAspectRatio="none">
+            {% if h_status == 'scam' or h_score < 35 %}
+              <path d="M0 16 L40 22 L75 10 L115 34 L155 18 L195 42 L235 28 L280 48 L320 38 L360 44"
+                    stroke="{{ accent_stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="280" cy="48" r="4" fill="{{ accent_stroke }}"/>
+            {% elif h_status == 'trusted' and h_score >= 70 %}
+              <path d="M0 44 L45 38 L85 40 L130 28 L175 30 L215 18 L265 20 L310 12 L360 8"
+                    stroke="{{ accent_stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="310" cy="12" r="4" fill="{{ accent_stroke }}"/>
+            {% else %}
+              <path d="M0 32 L50 28 L100 36 L150 24 L200 30 L250 26 L300 32 L360 28"
+                    stroke="{{ accent_stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="200" cy="30" r="4" fill="{{ accent_stroke }}"/>
+            {% endif %}
+          </svg>
+        </div>
+
+        <!-- Semi-Circle Trust Score Card -->
+        <div class="md:col-span-5 bg-white text-navy rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+            <span>Security Posture Score</span>
+            <i class="fa-solid fa-shield-halved text-slate-400"></i>
+          </div>
+
+          <div class="relative flex flex-col items-center justify-center pt-1">
+            <svg class="w-40 h-24" viewBox="0 0 120 68">
+              <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"/>
+              <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="{{ accent_stroke }}" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="157" stroke-dashoffset="{{ h_arc }}"/>
+            </svg>
+            <div class="text-center -mt-9">
+              <span class="text-3xl font-extrabold text-navy">{{ h_score }}<span class="text-sm text-slate-400">%</span></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-4 mt-2 border-t border-slate-100 text-center text-xs">
+            <div>
+              <p class="font-extrabold text-red-500">{{ entity.report_count }}</p>
+              <p class="text-[10px] text-slate-400 font-semibold">রিপোর্ট</p>
+            </div>
+            <div class="border-x border-slate-100">
+              <p class="font-extrabold text-tealtrust">{{ entity.upvotes }}</p>
+              <p class="text-[10px] text-slate-400 font-semibold">আপভোট</p>
+            </div>
+            <div>
+              <p class="font-extrabold text-amber-600">{{ entity.downvotes }}</p>
+              <p class="text-[10px] text-slate-400 font-semibold">সতর্কতা</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OFFICIAL OPENPROOF NOTE -->
+      {% if entity.official_note or entity.official_marked %}
+      <div class="{{ note_box }} rounded-2xl border p-4 flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-sm">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider mb-0.5">Official OpenProof Note</p>
+          <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line break-words">
+            {{ entity.official_note or 'এই প্রোফাইলটি OpenProof অ্যাডমিন টিম দ্বারা অফিসিয়ালি পর্যালোচনা ও চিহ্নিত করা হয়েছে।' }}
+          </p>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Voting & Report Action Buttons -->
+      <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          {% if user %}
+          <form action="/api/entities/{{ entity.id }}/vote" method="POST">
+            <input type="hidden" name="vote_type" value="up" />
+            <button type="submit"
+                    class="px-4 py-2 rounded-full bg-white/15 hover:bg-emerald-500/30 text-white border border-white/20 font-bold text-xs transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-thumbs-up text-emerald-300"></i>
+              <span>বিশ্বাসযোগ্য ({{ entity.upvotes }})</span>
+            </button>
+          </form>
+          <form action="/api/entities/{{ entity.id }}/vote" method="POST">
+            <input type="hidden" name="vote_type" value="down" />
+            <button type="submit"
+                    class="px-4 py-2 rounded-full bg-white/15 hover:bg-red-500/30 text-white border border-white/20 font-bold text-xs transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-thumbs-down text-red-300"></i>
+              <span>সন্দেহজনক ({{ entity.downvotes }})</span>
+            </button>
+          </form>
           {% else %}
-            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600">
-              যাচাই চলমান
-            </span>
+          <a href="/login"
+             class="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-thumbs-up"></i> ভোট দিতে লগইন করুন
+          </a>
           {% endif %}
         </div>
 
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy break-words">{{ entity.display_name }}</h1>
-        <p class="text-sm text-slate-500 font-medium break-all mt-1">{{ entity.identifier }}</p>
-
-        <!-- আলাদাভাবে Thread Starter (OP) কার্ড -->
-        {% if starter_profile %}
-        <div class="mt-4 inline-flex items-center gap-3 p-2.5 pr-4 rounded-2xl bg-coldwhite border border-slate-200/80">
-          <a href="/u/{{ starter_profile.username or starter_profile.uid }}"
-             class="w-9 h-9 rounded-full bg-navy text-white text-xs font-extrabold flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-white">
-            {% if starter_profile.avatar_url %}
-              <img src="{{ starter_profile.avatar_url }}" alt="{{ starter_profile.full_name }}" class="w-full h-full object-cover" />
-            {% else %}
-              {{ starter_profile.full_name[0]|upper }}
-            {% endif %}
-          </a>
-          <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-royal leading-none mb-0.5">
-              <i class="fa-solid fa-thumbtack mr-1"></i>থ্রেড শুরু করেছেন
-            </p>
-            <a href="/u/{{ starter_profile.username or starter_profile.uid }}"
-               class="text-xs font-bold text-navy hover:text-royal inline-flex items-center gap-1 flex-wrap">
-              <span>{{ starter_profile.full_name }}</span>
-              {% if starter_profile.is_verified %}
-              <img src="https://static.vecteezy.com/system/resources/thumbnails/075/596/450/small/3d-verified-badge-seal-quality-approval-icon-png.png"
-                   alt="Verified" class="w-3.5 h-3.5 object-contain" />
-              {% endif %}
-              {% if starter_profile.is_admin %}
-              <img src="https://i.ibb.co.com/sdqy9Gmj/Add-Text-12-27-04-40-53.png"
-                   alt="Admin" class="h-3.5 w-auto object-contain" />
-              {% endif %}
-              {% if starter_profile.is_volunteer %}
-              <img src="https://i.ibb.co.com/WWJHBtkP/file-00000000eb2c92118b12b7fbb26c7488.png"
-                   alt="Volunteer" class="h-3.5 w-auto object-contain" />
-              {% endif %}
-            </a>
-          </div>
-        </div>
-        {% endif %}
+        <button type="button" onclick="toggleVictimForm()"
+                class="px-5 py-2.5 rounded-full bg-white text-navy hover:bg-slate-100 text-xs font-extrabold shadow-md transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-flag text-red-500"></i> আপনিও কি এটার শিকার?
+        </button>
       </div>
-
-      <!-- Radial Trust Score Gauge -->
-      <div class="bg-coldwhite border border-slate-200/70 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shrink-0 self-start lg:self-center">
-        <div class="relative w-24 h-24 flex items-center justify-center">
-          <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="40" fill="none" stroke="#E2E8F0" stroke-width="9" />
-            <circle cx="50" cy="50" r="40" fill="none" stroke="{{ score_color }}" stroke-width="9"
-                    stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="{{ dash_offset }}" />
-          </svg>
-          <div class="absolute text-center">
-            <span class="text-2xl font-extrabold text-navy block leading-none">{{ score }}</span>
-            <span class="text-[10px] text-slate-400 font-bold">/100</span>
-          </div>
-        </div>
-        <div class="text-xs space-y-1">
-          <p class="font-bold text-navy">Trust Score</p>
-          <p class="text-slate-500">রিপোর্ট: <strong class="text-red-500">{{ entity.report_count }}</strong></p>
-          <p class="text-slate-500">আপভোট: <strong class="text-tealtrust">{{ entity.upvotes }}</strong></p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Community Voting Bar -->
-    <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        {% if user %}
-        <form action="/api/entities/{{ entity.id }}/vote" method="POST">
-          <input type="hidden" name="vote_type" value="up" />
-          <button type="submit"
-                  class="px-4 py-2 rounded-full bg-tealtrust-light hover:bg-emerald-100 text-tealtrust border border-emerald-200/70 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-thumbs-up"></i>
-            <span>বিশ্বাসযোগ্য ({{ entity.upvotes }})</span>
-          </button>
-        </form>
-        <form action="/api/entities/{{ entity.id }}/vote" method="POST">
-          <input type="hidden" name="vote_type" value="down" />
-          <button type="submit"
-                  class="px-4 py-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/70 font-bold text-xs sm:text-sm transition inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-thumbs-down"></i>
-            <span>সন্দেহজনক ({{ entity.downvotes }})</span>
-          </button>
-        </form>
-        {% else %}
-        <a href="/login"
-           class="px-4 py-2 rounded-full bg-coldwhite border border-slate-200 text-slate-600 hover:text-royal text-xs font-bold transition inline-flex items-center gap-1.5">
-          <i class="fa-solid fa-thumbs-up"></i> ভোট দিতে লগইন করুন
-        </a>
-        {% endif %}
-      </div>
-
-      <button type="button" onclick="toggleVictimForm()"
-              class="px-5 py-2.5 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-pill transition inline-flex items-center gap-1.5">
-        <i class="fa-solid fa-flag"></i> আপনিও কি এটার শিকার?
-      </button>
     </div>
   </section>
 
-  <!-- =========================================================
-       INLINE "আপনিও কি এটার শিকার? রিপোর্ট করুন" FORM
-       ========================================================= -->
+  <!-- INLINE "আপনিও কি এটার শিকার? রিপোর্ট করুন" FORM -->
   <section id="victimReportBox" class="hidden bg-white rounded-3xl border border-red-200/80 shadow-card p-5 sm:p-7">
     <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
       <div>
@@ -202,12 +283,9 @@
     {% endif %}
   </section>
 
-  <!-- =========================================================
-       2-COLUMN CONTENT: REPORTS (PINNED + 10/PAGE) | REVIEWS
-       ========================================================= -->
+  <!-- 2-COLUMN CONTENT: REPORTS (PINNED + 10/PAGE) | REVIEWS -->
   <div class="grid lg:grid-cols-12 gap-5">
 
-    <!-- Left: Pinned Starter Post + Paginated Follow-Up Reports -->
     <section class="lg:col-span-7 space-y-4">
       <div class="flex items-center justify-between px-1">
         <h2 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-2">
@@ -216,7 +294,6 @@
         <span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 text-xs font-bold">মোট {{ total_visible_reports }}টি</span>
       </div>
 
-      <!-- PINNED ORIGINAL POST (থ্রেড শুরুকারীর মূল পোস্ট) -->
       {% if pinned_report %}
       {% set r = pinned_report %}
       {% set can_manage = user and (user.email.lower() == r.reporter_email.lower() or user.is_admin) %}
@@ -245,7 +322,6 @@
         </a>
         {% endif %}
 
-        <!-- Author + Edit/Delete Controls -->
         <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
           {% if r.author_profile %}
           <a href="/u/{{ r.author_profile.username or r.author_profile.uid }}" class="flex items-center gap-2 group min-w-0">
@@ -290,7 +366,6 @@
       </article>
       {% endif %}
 
-      <!-- আরও রিপোর্ট দেখুন বাটন -->
       {% if total_followup > 0 %}
       <div class="flex items-center justify-between pt-2 px-1">
         <button type="button" onclick="const w=document.getElementById('moreReportsWrap'); w.classList.toggle('hidden');"
@@ -301,7 +376,6 @@
         <span class="text-[11px] text-slate-400">পৃষ্ঠা {{ rpage }} / {{ total_rpages }}</span>
       </div>
 
-      <!-- Follow-Up Reports List (10 per page + Prev/Next) -->
       <div id="moreReportsWrap" class="space-y-3.5">
         {% for r in reports %}
         {% set can_manage = user and (user.email.lower() == r.reporter_email.lower() or user.is_admin) %}
@@ -366,7 +440,6 @@
         </article>
         {% endfor %}
 
-        <!-- 10 Per Page Prev / Next Pagination -->
         <div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-card">
           <span class="text-xs text-slate-500">পৃষ্ঠা <strong class="text-navy">{{ rpage }}</strong> / <strong class="text-navy">{{ total_rpages }}</strong></span>
           <div class="flex items-center gap-2">
@@ -396,7 +469,6 @@
       {% endif %}
     </section>
 
-    <!-- Right: Community Reviews & Comments (5 cols) -->
     <section class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 shadow-card p-5 sm:p-6 h-fit">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-base sm:text-lg font-extrabold text-navy flex items-center gap-2">
@@ -515,7 +587,6 @@
       setTimeout(() => { btn.innerHTML = old; }, 1600);
     });
   }
-
   function toggleVictimForm(forceOpen) {
     const box = document.getElementById("victimReportBox");
     if (!box) return;
@@ -525,7 +596,6 @@
       if (!box.classList.contains("hidden")) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }
-
   function openEditReportModal(id, title, amount, desc) {
     document.getElementById("editReportForm").action = "/api/reports/" + id + "/edit";
     document.getElementById("editRepTitle").value = title;
@@ -533,23 +603,16 @@
     document.getElementById("editRepDesc").value = desc;
     document.getElementById("editReportModal").classList.remove("hidden");
   }
-
   function closeEditReportModal() {
     document.getElementById("editReportModal").classList.add("hidden");
   }
-
   const dpIn = document.getElementById("detailProofInput");
   const dpPrev = document.getElementById("detailProofPreview");
   if (dpIn && dpPrev) {
     dpIn.addEventListener("change", (e) => {
       const f = e.target.files[0];
       if (!f) return;
-      if (f.size > 5 * 1024 * 1024) {
-        alert("ইমেজ সাইজ সর্বোচ্চ ৫ MB হতে পারবে।");
-        e.target.value = "";
-        dpPrev.classList.add("hidden");
-        return;
-      }
+      if (f.size > 5 * 1024 * 1024) { alert("ইমেজ সাইজ সর্বোচ্চ ৫ MB হতে পারবে।"); e.target.value = ""; dpPrev.classList.add("hidden"); return; }
       dpPrev.src = URL.createObjectURL(f);
       dpPrev.classList.remove("hidden");
     });
