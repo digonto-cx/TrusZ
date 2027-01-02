@@ -27,6 +27,8 @@ from app.services.normalizer import (
     normalize_identifier,
     is_telegram_link,
     extract_telegram_username,
+    is_web_link,
+    extract_domain,
 )
 from app.services.imgbb import upload_image_load_balanced
 from app.services.brevo import get_today_email_count, send_confirmation_email_via_brevo
@@ -36,7 +38,22 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 
-# -------------------- NOTIFICATION, PROFILE & XS HELPERS --------------------
+# -------------------- GENERAL, NOTIFICATION, PROFILE & XS HELPERS --------------------
+def is_user_banned(email: str) -> bool:
+    if not email:
+        return False
+    try:
+        res = supabase_admin.table("profiles").select("is_banned").eq("email", email.lower().strip()).execute().data
+        return bool(res and res[0].get("is_banned"))
+    except Exception:
+        return False
+
+
+def ensure_not_banned(user: dict):
+    if user and is_user_banned(user.get("email", "")):
+        raise HTTPException(status_code=403, detail="আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্যান করা হয়েছে।")
+
+
 def create_notification(recipient_email: str, actor_email: str, notif_type: str, message: str, link: str):
     if not recipient_email or not actor_email:
         return
@@ -60,7 +77,6 @@ def base_context(request: Request, active_nav: str = "home", **kwargs):
     unread_notif_count = 0
     if user:
         try:
-            # সবসময় profiles টেবিল থেকে সর্বশেষ নাম, ছবি ও হ্যান্ডেল নেওয়া (Toggle Menu-তে সাথে সাথে আপডেট হবে)
             prof_res = (
                 supabase_admin.table("profiles")
                 .select("full_name, avatar_url, username, uid")
@@ -140,6 +156,24 @@ def attach_author_profiles(items: list, email_field: str = "reporter_email"):
     for item in items:
         item["author_profile"] = profile_map.get(item.get(email_field))
     return items
+
+
+def get_parent_domain_entity(raw_value: str):
+    if not is_web_link(raw_value):
+        return None
+    dom = extract_domain(raw_value)
+    if not dom:
+        return None
+    res = (
+        supabase_admin.table("entities")
+        .select("*")
+        .eq("category", "domain")
+        .eq("identifier", dom)
+        .execute()
+    ).data
+    return res[0] if res else None
+
+
 def recalculate_entity_trust(entity_id: int):
     ent_res = supabase_admin.table("entities").select("*").eq("id", entity_id).single().execute()
     ent = ent_res.data
@@ -167,14 +201,7 @@ def recalculate_entity_trust(entity_id: int):
     }).eq("id", entity_id).execute()
 
 
-# -------------------- XS ENGINE HELPERS --------------------
 def sanitize_entity_for_viewer(entity: dict, viewer_email: Optional[str], is_admin: bool = False) -> dict:
-    """
-    is_xs = True হলে:
-    - অ্যাডমিন আসল ডেটা দেখবে।
-    - সাধারণ পাবলিকের কাছে রিপোর্ট ০, বুস্ট করা স্কোর ও আপভোট দেখাবে।
-    - রিপোর্টকারী নিজে সার্চ করলে শুধু তার নিজের দেওয়া রিপোর্টের সংখ্যা দেখাবে।
-    """
     if not entity or not entity.get("is_xs") or is_admin:
         return entity
 
@@ -280,9 +307,14 @@ async def search_page(
 ):
     results = []
     searched = False
+    matched_domain = None
     clean_q = (q or "").strip()
 
-    # যেকোনো Telegram লিংক সার্চ করলে সেটি লিংক না ধরে @username নিয়ে Telegram ক্যাটাগরিতে সার্চ করবে
+    viewer = get_current_user(request)
+    v_email = viewer["email"] if viewer else None
+    v_admin = bool(viewer and viewer.get("is_admin"))
+
+    # ১. Telegram লিংক হলে @username নিয়ে Telegram ক্যাটাগরিতে সার্চ করবে
     if clean_q and (is_telegram_link(clean_q) or clean_q.startswith("@")):
         tg_username = extract_telegram_username(clean_q)
         if tg_username:
@@ -291,6 +323,20 @@ async def search_page(
 
     if clean_q:
         searched = True
+        parent_domain_ent = None
+
+        # ২. Web লিংক হলে আগে মূল Domain-এর ডেটা চেক করবে
+        if category in ("", "url", "domain") and is_web_link(clean_q):
+            parent_domain_ent = get_parent_domain_entity(clean_q)
+
+        domain_has_priority = bool(
+            parent_domain_ent and (
+                parent_domain_ent.get("is_xs")
+                or (parent_domain_ent.get("report_count") or 0) > 0
+                or parent_domain_ent.get("status") in ("scam", "caution")
+            )
+        )
+
         query = supabase_admin.table("entities").select("*")
         if category and category in VALID_CATEGORIES:
             norm = normalize_identifier(category, clean_q)
@@ -301,7 +347,24 @@ async def search_page(
             query = query.or_(
                 f"identifier.ilike.%{clean_q}%,display_name.ilike.%{clean_q}%"
             )
-        results = query.order("trust_score", desc=True).limit(30).execute().data or []
+        found = query.order("trust_score", desc=True).limit(30).execute().data or []
+
+        if parent_domain_ent:
+            if parent_domain_ent.get("is_xs"):
+                matched_domain = parent_domain_ent["identifier"]
+                results = [parent_domain_ent]
+            elif domain_has_priority:
+                matched_domain = parent_domain_ent["identifier"]
+                rest = [item for item in found if item["id"] != parent_domain_ent["id"]]
+                results = [parent_domain_ent] + rest
+            elif found:
+                results = found
+            else:
+                matched_domain = parent_domain_ent["identifier"]
+                results = [parent_domain_ent]
+        else:
+            results = found
+
     elif category and category in VALID_CATEGORIES:
         results = (
             supabase_admin.table("entities")
@@ -320,10 +383,8 @@ async def search_page(
             .execute()
         ).data or []
 
-    viewer = get_current_user(request)
-    v_email = viewer["email"] if viewer else None
-    v_admin = bool(viewer and viewer.get("is_admin"))
     results = [sanitize_entity_for_viewer(item, v_email, v_admin) for item in results]
+    hero_entity = results[0] if (searched and results) else None
 
     nav_map = {
         "domain": "websites",
@@ -344,10 +405,13 @@ async def search_page(
             q=clean_q,
             results=results,
             searched=searched,
+            matched_domain=matched_domain,
+            hero_entity=hero_entity,
         ),
     )
 
-# -------------------- 3. ENTITY PROFILE (/search/<id>) WITH PINNED + 10/PAGE + EDIT/DELETE --------------------
+
+# -------------------- 3. ENTITY DETAILS (/search/<id>) WITH PINNED + 10/PAGE + EDIT/DELETE --------------------
 @app.get("/search/{entity_id}", response_class=HTMLResponse)
 @app.get("/serch/{entity_id}", response_class=HTMLResponse)
 async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
@@ -360,13 +424,19 @@ async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
         )
 
     raw_entity = ent_res.data[0]
+    if raw_entity.get("category") == "url":
+        p_dom = get_parent_domain_entity(raw_entity.get("identifier", ""))
+        if p_dom and p_dom.get("is_xs"):
+            raw_entity["is_xs"] = True
+            raw_entity["xs_boost_score"] = p_dom.get("xs_boost_score", 95)
+            raw_entity["xs_boost_upvotes"] = p_dom.get("xs_boost_upvotes", 45)
+
     viewer = get_current_user(request)
     viewer_email = viewer["email"].lower() if viewer else None
     is_admin = bool(viewer and viewer.get("is_admin"))
 
     entity = sanitize_entity_for_viewer(raw_entity, viewer_email, is_admin)
 
-    # Reviews (XS Filtered)
     reviews_raw = (
         supabase_admin.table("reviews")
         .select("*")
@@ -376,7 +446,6 @@ async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
     ).data or []
     reviews = filter_xs_reviews(reviews_raw, viewer_email, is_admin, bool(raw_entity.get("is_xs")))
 
-    # All approved reports (oldest first to find original pinned thread post)
     reports_all_raw = (
         supabase_admin.table("reports")
         .select("*")
@@ -394,7 +463,6 @@ async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
     else:
         visible_reports = reports_all_raw
 
-    # Identify Pinned Original Report (Thread Starter's first post)
     creator_email = (raw_entity.get("creator_email") or "").lower()
     pinned_report = None
     for r in visible_reports:
@@ -404,7 +472,6 @@ async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
     if not pinned_report and visible_reports:
         pinned_report = visible_reports[0]
 
-    # Separate Follow-up Reports (Newest first, 10 per page)
     followup_all = [r for r in visible_reports if not pinned_report or r["id"] != pinned_report["id"]]
     followup_all.reverse()
 
@@ -415,13 +482,11 @@ async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
     start = (rpage - 1) * per_page
     paged_reports = followup_all[start : start + per_page]
 
-    # Attach profiles with badges (Verified, Admin, Volunteer)
     attach_author_profiles(reviews, "user_email")
     if pinned_report:
         attach_author_profiles([pinned_report], "reporter_email")
     attach_author_profiles(paged_reports, "reporter_email")
 
-    # Separate Thread Starter Profile Info
     starter_profile = None
     if not (raw_entity.get("is_xs") and not is_admin):
         target_creator = creator_email or (pinned_report.get("reporter_email", "").lower() if pinned_report else "")
@@ -456,6 +521,78 @@ async def entity_detail(request: Request, entity_id: int, rpage: int = 1):
     )
 
 
+@app.post("/api/entities/{entity_id}/vote")
+async def vote_entity(request: Request, entity_id: int, vote_type: str = Form(...)):
+    user = require_user(request)
+    ensure_not_banned(user)
+    if vote_type not in ("up", "down"):
+        raise HTTPException(status_code=400, detail="Invalid vote")
+
+    existing = (
+        supabase_admin.table("votes")
+        .select("*")
+        .eq("entity_id", entity_id)
+        .eq("user_email", user["email"])
+        .execute()
+    ).data
+
+    ent = supabase_admin.table("entities").select("*").eq("id", entity_id).single().execute().data
+    up, down = ent["upvotes"], ent["downvotes"]
+
+    if not existing:
+        supabase_admin.table("votes").insert({
+            "entity_id": entity_id,
+            "user_email": user["email"],
+            "vote_type": vote_type,
+        }).execute()
+        if vote_type == "up":
+            up += 1
+        else:
+            down += 1
+    elif existing[0]["vote_type"] != vote_type:
+        supabase_admin.table("votes").update({"vote_type": vote_type}).eq("id", existing[0]["id"]).execute()
+        if vote_type == "up":
+            up += 1
+            down = max(0, down - 1)
+        else:
+            down += 1
+            up = max(0, up - 1)
+
+    supabase_admin.table("entities").update({"upvotes": up, "downvotes": down}).eq("id", entity_id).execute()
+    recalculate_entity_trust(entity_id)
+    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
+
+
+@app.post("/api/entities/{entity_id}/review")
+async def add_review(
+    request: Request,
+    entity_id: int,
+    rating_type: str = Form(...),
+    comment: str = Form(...),
+):
+    user = require_user(request)
+    ensure_not_banned(user)
+    supabase_admin.table("reviews").insert({
+        "entity_id": entity_id,
+        "user_email": user["email"],
+        "rating_type": rating_type if rating_type in ("trust", "scam") else "trust",
+        "comment": comment.strip(),
+    }).execute()
+
+    ent = supabase_admin.table("entities").select("creator_email, display_name, is_xs").eq("id", entity_id).single().execute().data
+    if ent and ent.get("creator_email") and not ent.get("is_xs"):
+        actor_name = user.get("name") or user["email"].split("@")[0]
+        create_notification(
+            recipient_email=ent["creator_email"],
+            actor_email=user["email"],
+            notif_type="comment",
+            message=f"{actor_name} আপনার '{ent['display_name']}' থ্রেডে একটি নতুন মন্তব্য করেছেন।",
+            link=f"/search/{entity_id}",
+        )
+
+    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
+
+
 @app.post("/api/entities/{entity_id}/report")
 async def create_followup_report(
     request: Request,
@@ -466,6 +603,7 @@ async def create_followup_report(
     proof_image: Optional[UploadFile] = File(None),
 ):
     user = require_user(request)
+    ensure_not_banned(user)
     ent = supabase_admin.table("entities").select("*").eq("id", entity_id).single().execute().data
     if not ent:
         raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
@@ -513,6 +651,7 @@ async def edit_report_submit(
     description: str = Form(...),
 ):
     user = require_user(request)
+    ensure_not_banned(user)
     rep = supabase_admin.table("reports").select("*").eq("id", report_id).single().execute().data
     if not rep:
         raise HTTPException(status_code=404, detail="রিপোর্ট পাওয়া যায়নি")
@@ -532,6 +671,7 @@ async def edit_report_submit(
 @app.post("/api/reports/{report_id}/delete")
 async def delete_report_submit(request: Request, report_id: int):
     user = require_user(request)
+    ensure_not_banned(user)
     rep = supabase_admin.table("reports").select("*").eq("id", report_id).single().execute().data
     if not rep:
         raise HTTPException(status_code=404, detail="রিপোর্ট পাওয়া যায়নি")
@@ -547,75 +687,6 @@ async def delete_report_submit(request: Request, report_id: int):
         new_count = max(0, (ent.get("report_count") or 1) - 1)
         supabase_admin.table("entities").update({"report_count": new_count}).eq("id", entity_id).execute()
         recalculate_entity_trust(entity_id)
-
-    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
-
-@app.post("/api/entities/{entity_id}/vote")
-async def vote_entity(request: Request, entity_id: int, vote_type: str = Form(...)):
-    user = require_user(request)
-    if vote_type not in ("up", "down"):
-        raise HTTPException(status_code=400, detail="Invalid vote")
-
-    existing = (
-        supabase_admin.table("votes")
-        .select("*")
-        .eq("entity_id", entity_id)
-        .eq("user_email", user["email"])
-        .execute()
-    ).data
-
-    ent = supabase_admin.table("entities").select("*").eq("id", entity_id).single().execute().data
-    up, down = ent["upvotes"], ent["downvotes"]
-
-    if not existing:
-        supabase_admin.table("votes").insert({
-            "entity_id": entity_id,
-            "user_email": user["email"],
-            "vote_type": vote_type,
-        }).execute()
-        if vote_type == "up":
-            up += 1
-        else:
-            down += 1
-    elif existing[0]["vote_type"] != vote_type:
-        supabase_admin.table("votes").update({"vote_type": vote_type}).eq("id", existing[0]["id"]).execute()
-        if vote_type == "up":
-            up += 1
-            down = max(0, down - 1)
-        else:
-            down += 1
-            up = max(0, up - 1)
-
-    supabase_admin.table("entities").update({"upvotes": up, "downvotes": down}).eq("id", entity_id).execute()
-    recalculate_entity_trust(entity_id)
-    return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
-
-
-@app.post("/api/entities/{entity_id}/review")
-async def add_review(
-    request: Request,
-    entity_id: int,
-    rating_type: str = Form(...),
-    comment: str = Form(...),
-):
-    user = require_user(request)
-    supabase_admin.table("reviews").insert({
-        "entity_id": entity_id,
-        "user_email": user["email"],
-        "rating_type": rating_type if rating_type in ("trust", "scam") else "trust",
-        "comment": comment.strip(),
-    }).execute()
-
-    ent = supabase_admin.table("entities").select("creator_email, display_name, is_xs").eq("id", entity_id).single().execute().data
-    if ent and ent.get("creator_email") and not ent.get("is_xs"):
-        actor_name = user.get("name") or user["email"].split("@")[0]
-        create_notification(
-            recipient_email=ent["creator_email"],
-            actor_email=user["email"],
-            notif_type="comment",
-            message=f"{actor_name} আপনার '{ent['display_name']}' থ্রেডে একটি নতুন মন্তব্য করেছেন।",
-            link=f"/search/{entity_id}",
-        )
 
     return RedirectResponse(url=f"/search/{entity_id}", status_code=303)
 
@@ -674,8 +745,8 @@ async def create_report(
     proof_image: Optional[UploadFile] = File(None),
 ):
     user = require_user(request)
+    ensure_not_banned(user)
 
-    # Telegram লিংক হলে স্বয়ংক্রিয়ভাবে telegram ক্যাটাগরি ও @username নেবে
     if is_telegram_link(identifier):
         category = "telegram"
 
@@ -796,6 +867,13 @@ async def register_page(request: Request):
 @app.post("/auth/login")
 async def login_submit(request: Request, email: str = Form(...), password: str = Form(...)):
     clean_email = email.lower().strip()
+    if is_user_banned(clean_email):
+        return templates.TemplateResponse(
+            "auth.html",
+            base_context(request, mode="login", email_signup_enabled=settings.EMAIL_SIGNUP_ENABLED, error="আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্যান করা হয়েছে।"),
+            status_code=403,
+        )
+
     try:
         res = supabase_auth.auth.sign_in_with_password({"email": clean_email, "password": password})
         full_name = (res.user.user_metadata or {}).get("full_name", clean_email.split("@")[0])
@@ -1005,6 +1083,13 @@ async def google_callback(request: Request, code: Optional[str] = None, error: O
     if not email:
         return RedirectResponse(url="/login", status_code=303)
 
+    if is_user_banned(email):
+        return templates.TemplateResponse(
+            "auth.html",
+            base_context(request, mode="login", email_signup_enabled=settings.EMAIL_SIGNUP_ENABLED, error="আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্যান করা হয়েছে।"),
+            status_code=403,
+        )
+
     existing = supabase_admin.table("profiles").select("*").eq("email", email).execute().data
     if existing:
         user_id = existing[0]["id"]
@@ -1070,120 +1155,7 @@ async def edit_profile_page(request: Request):
         "profile_edit.html",
         base_context(request, active_nav="profile", profile=prof),
     )
-# -------------------- ADMIN ENTITIES MANAGEMENT (/admin/entities & /admin/entiri) --------------------
-@app.get("/admin/entities", response_class=HTMLResponse)
-@app.get("/admin/entiri", response_class=HTMLResponse)
-async def admin_entities_page(
-    request: Request,
-    page: int = 1,
-    category: str = "",
-    q: str = "",
-    xs: str = "",
-):
-    user = get_current_user(request)
-    if not user or not user.get("is_admin"):
-        return RedirectResponse(url="/login", status_code=303)
 
-    per_page = 20
-    page = max(1, page)
-    start = (page - 1) * per_page
-    end = start + per_page - 1
-    clean_q = (q or "").strip()
-
-    query = supabase_admin.table("entities").select("*", count="exact")
-    if category and category in VALID_CATEGORIES:
-        query = query.eq("category", category)
-    if xs == "1":
-        query = query.eq("is_xs", True)
-    if clean_q:
-        query = query.or_(f"display_name.ilike.%{clean_q}%,identifier.ilike.%{clean_q}%")
-
-    res = query.order("created_at", desc=True).range(start, end).execute()
-    total_entities = res.count or 0
-    total_pages = max(1, math.ceil(total_entities / per_page))
-    entities = res.data or []
-
-    xs_count_res = (
-        supabase_admin.table("entities")
-        .select("id", count="exact")
-        .eq("is_xs", True)
-        .execute()
-    )
-    xs_count = xs_count_res.count or 0
-
-    return templates.TemplateResponse(
-        "admin_entities.html",
-        base_context(
-            request,
-            active_nav="admin",
-            entities=entities,
-            selected_category=category,
-            q=clean_q,
-            xs_only=(xs == "1"),
-            page=page,
-            total_pages=total_pages,
-            total_entities=total_entities,
-            xs_count=xs_count,
-            has_prev=page > 1,
-            has_next=page < total_pages,
-        ),
-    )
-
-
-@app.post("/admin/entities/{entity_id}/update")
-async def admin_entities_update(
-    request: Request,
-    entity_id: int,
-    status: str = Form(...),
-    trust_score: int = Form(...),
-    page: int = Form(1),
-    category: str = Form(""),
-    q: str = Form(""),
-    xs: str = Form(""),
-):
-    require_admin(request)
-    supabase_admin.table("entities").update({
-        "status": status if status in ("trusted", "unverified", "caution", "scam") else "unverified",
-        "trust_score": max(0, min(100, trust_score)),
-    }).eq("id", entity_id).execute()
-    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
-
-
-@app.post("/admin/entities/{entity_id}/xs")
-async def admin_entities_toggle_xs(
-    request: Request,
-    entity_id: int,
-    xs_boost_score: int = Form(95),
-    xs_boost_upvotes: int = Form(45),
-    page: int = Form(1),
-    category: str = Form(""),
-    q: str = Form(""),
-    xs: str = Form(""),
-):
-    require_admin(request)
-    row = supabase_admin.table("entities").select("is_xs").eq("id", entity_id).single().execute().data
-    new_state = not bool(row.get("is_xs", False))
-    supabase_admin.table("entities").update({
-        "is_xs": new_state,
-        "xs_boost_score": max(50, min(100, xs_boost_score)),
-        "xs_boost_upvotes": max(0, xs_boost_upvotes),
-    }).eq("id", entity_id).execute()
-    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
-
-
-@app.post("/admin/entities/{entity_id}/delete")
-async def admin_entities_delete(
-    request: Request,
-    entity_id: int,
-    page: int = Form(1),
-    category: str = Form(""),
-    q: str = Form(""),
-    xs: str = Form(""),
-):
-    require_admin(request)
-    supabase_admin.table("entities").delete().eq("id", entity_id).execute()
-    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
-    
 
 @app.post("/profile/edit")
 async def edit_profile_submit(
@@ -1196,6 +1168,7 @@ async def edit_profile_submit(
     cover_file: Optional[UploadFile] = File(None),
 ):
     user = require_user(request)
+    ensure_not_banned(user)
     prof = ensure_profile_uid(user["email"])
     clean_username = re.sub(r"[^a-z0-9_]", "", username.strip().lstrip("@").lower())
 
@@ -1273,7 +1246,6 @@ async def public_profile_page(request: Request, handle: str, tab: str = "reports
         .order("created_at", desc=True)
         .execute()
     ).data or []
-    # অন্যদের কাছে XS আইটেম প্রোফাইলের রিপোর্ট ট্যাবেও হাইড থাকবে (নিজে ও অ্যাডমিন ছাড়া)
     if is_owner or is_admin_viewer:
         started_entities = started_entities_raw
     else:
@@ -1324,6 +1296,7 @@ async def public_profile_page(request: Request, handle: str, tab: str = "reports
 @app.post("/u/{handle}/follow")
 async def toggle_follow_profile(request: Request, handle: str):
     viewer = require_user(request)
+    ensure_not_banned(viewer)
     prof = get_profile_by_handle(handle)
     if not prof:
         raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
@@ -1360,6 +1333,7 @@ async def toggle_follow_profile(request: Request, handle: str):
 @app.post("/u/{handle}/report")
 async def report_user_profile(request: Request, handle: str, reason: str = Form(...)):
     viewer = require_user(request)
+    ensure_not_banned(viewer)
     prof = get_profile_by_handle(handle)
     if not prof:
         raise HTTPException(status_code=404, detail="প্রোফাইল পাওয়া যায়নি")
@@ -1400,7 +1374,7 @@ async def notifications_page(request: Request):
     )
 
 
-# -------------------- 9. ADMIN PANEL & XS ENGINE (admin@gmail.com ONLY) --------------------
+# -------------------- 9. ADMIN PANEL, USERS, ENTITIES & XS ENGINE --------------------
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_panel(request: Request):
     user = get_current_user(request)
@@ -1442,88 +1416,6 @@ async def admin_panel(request: Request):
     )
 
 
-@app.post("/admin/imgbb/add")
-async def admin_add_imgbb_key(request: Request, label: str = Form(...), api_key: str = Form(...)):
-    require_admin(request)
-    supabase_admin.table("imgbb_keys").insert({
-        "label": label.strip(),
-        "api_key": api_key.strip(),
-        "is_active": True,
-    }).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-
-@app.post("/admin/imgbb/{key_id}/toggle")
-async def admin_toggle_imgbb_key(request: Request, key_id: int):
-    require_admin(request)
-    row = supabase_admin.table("imgbb_keys").select("is_active").eq("id", key_id).single().execute().data
-    if row:
-        supabase_admin.table("imgbb_keys").update({"is_active": not row["is_active"]}).eq("id", key_id).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-
-@app.post("/admin/imgbb/{key_id}/delete")
-async def admin_delete_imgbb_key(request: Request, key_id: int):
-    require_admin(request)
-    supabase_admin.table("imgbb_keys").delete().eq("id", key_id).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-
-@app.post("/admin/entity/{entity_id}/status")
-async def admin_update_entity_status(
-    request: Request,
-    entity_id: int,
-    status: str = Form(...),
-    trust_score: int = Form(...),
-):
-    require_admin(request)
-    supabase_admin.table("entities").update({
-        "status": status,
-        "trust_score": max(0, min(100, trust_score)),
-    }).eq("id", entity_id).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-
-@app.post("/admin/report/{report_id}/status")
-async def admin_update_report_status(request: Request, report_id: int, status: str = Form(...)):
-    require_admin(request)
-    supabase_admin.table("reports").update({"status": status}).eq("id", report_id).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-
-@app.post("/admin/profile/{profile_id}/badges")
-async def admin_update_profile_badges(
-    request: Request,
-    profile_id: str,
-    is_verified: Optional[str] = Form(None),
-    is_volunteer: Optional[str] = Form(None),
-):
-    require_admin(request)
-    supabase_admin.table("profiles").update({
-        "is_verified": is_verified == "on",
-        "is_volunteer": is_volunteer == "on",
-    }).eq("id", profile_id).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-
-@app.post("/admin/xs/{entity_id}/toggle")
-async def admin_toggle_xs(
-    request: Request,
-    entity_id: int,
-    xs_boost_score: int = Form(95),
-    xs_boost_upvotes: int = Form(45),
-):
-    require_admin(request)
-    ent = supabase_admin.table("entities").select("is_xs").eq("id", entity_id).single().execute().data
-    new_state = not bool(ent.get("is_xs", False))
-    supabase_admin.table("entities").update({
-        "is_xs": new_state,
-        "xs_boost_score": max(50, min(100, xs_boost_score)),
-        "xs_boost_upvotes": max(0, xs_boost_upvotes),
-    }).eq("id", entity_id).execute()
-    return RedirectResponse(url="/admin", status_code=303)
-
-# -------------------- ADMIN USERS MANAGEMENT (/admin/users, 20/page) --------------------
 @app.get("/admin/users", response_class=HTMLResponse)
 async def admin_users_page(request: Request, page: int = 1, q: str = ""):
     user = get_current_user(request)
@@ -1618,15 +1510,215 @@ async def admin_users_delete(
     if row and row[0]["email"].lower() == settings.ADMIN_EMAIL.lower():
         raise HTTPException(status_code=400, detail="Admin অ্যাকাউন্ট ডিলিট করা যাবে না।")
 
-    # profiles থেকে ডিলিট করা
     supabase_admin.table("profiles").delete().eq("id", profile_id).execute()
-    # Supabase Auth থেকেও ডিলিট করা (Ghost প্রোফাইল হলে exception ignore করবে)
     try:
         supabase_admin.auth.admin.delete_user(profile_id)
     except Exception:
         pass
 
     return RedirectResponse(url=f"/admin/users?page={page}&q={q}", status_code=303)
+
+
+@app.get("/admin/entities", response_class=HTMLResponse)
+@app.get("/admin/entiri", response_class=HTMLResponse)
+async def admin_entities_page(
+    request: Request,
+    page: int = 1,
+    category: str = "",
+    q: str = "",
+    xs: str = "",
+):
+    user = get_current_user(request)
+    if not user or not user.get("is_admin"):
+        return RedirectResponse(url="/login", status_code=303)
+
+    per_page = 20
+    page = max(1, page)
+    start = (page - 1) * per_page
+    end = start + per_page - 1
+    clean_q = (q or "").strip()
+
+    query = supabase_admin.table("entities").select("*", count="exact")
+    if category and category in VALID_CATEGORIES:
+        query = query.eq("category", category)
+    if xs == "1":
+        query = query.eq("is_xs", True)
+    if clean_q:
+        query = query.or_(f"display_name.ilike.%{clean_q}%,identifier.ilike.%{clean_q}%")
+
+    res = query.order("created_at", desc=True).range(start, end).execute()
+    total_entities = res.count or 0
+    total_pages = max(1, math.ceil(total_entities / per_page))
+    entities = res.data or []
+
+    xs_count_res = (
+        supabase_admin.table("entities")
+        .select("id", count="exact")
+        .eq("is_xs", True)
+        .execute()
+    )
+    xs_count = xs_count_res.count or 0
+
+    return templates.TemplateResponse(
+        "admin_entities.html",
+        base_context(
+            request,
+            active_nav="admin",
+            entities=entities,
+            selected_category=category,
+            q=clean_q,
+            xs_only=(xs == "1"),
+            page=page,
+            total_pages=total_pages,
+            total_entities=total_entities,
+            xs_count=xs_count,
+            has_prev=page > 1,
+            has_next=page < total_pages,
+        ),
+    )
+
+
+@app.post("/admin/entities/{entity_id}/update")
+async def admin_entities_update(
+    request: Request,
+    entity_id: int,
+    status: str = Form(...),
+    trust_score: int = Form(...),
+    official_note: str = Form(""),
+    official_marked: Optional[str] = Form(None),
+    page: int = Form(1),
+    category: str = Form(""),
+    q: str = Form(""),
+    xs: str = Form(""),
+):
+    require_admin(request)
+    supabase_admin.table("entities").update({
+        "status": status if status in ("trusted", "unverified", "caution", "scam") else "unverified",
+        "trust_score": max(0, min(100, trust_score)),
+        "official_note": official_note.strip()[:500],
+        "official_marked": official_marked == "on",
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
+
+
+@app.post("/admin/entities/{entity_id}/xs")
+async def admin_entities_toggle_xs(
+    request: Request,
+    entity_id: int,
+    xs_boost_score: int = Form(95),
+    xs_boost_upvotes: int = Form(45),
+    page: int = Form(1),
+    category: str = Form(""),
+    q: str = Form(""),
+    xs: str = Form(""),
+):
+    require_admin(request)
+    row = supabase_admin.table("entities").select("is_xs").eq("id", entity_id).single().execute().data
+    new_state = not bool(row.get("is_xs", False))
+    supabase_admin.table("entities").update({
+        "is_xs": new_state,
+        "xs_boost_score": max(50, min(100, xs_boost_score)),
+        "xs_boost_upvotes": max(0, xs_boost_upvotes),
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
+
+
+@app.post("/admin/entities/{entity_id}/delete")
+async def admin_entities_delete(
+    request: Request,
+    entity_id: int,
+    page: int = Form(1),
+    category: str = Form(""),
+    q: str = Form(""),
+    xs: str = Form(""),
+):
+    require_admin(request)
+    supabase_admin.table("entities").delete().eq("id", entity_id).execute()
+    return RedirectResponse(url=f"/admin/entities?page={page}&category={category}&q={q}&xs={xs}", status_code=303)
+
+
+@app.post("/admin/imgbb/add")
+async def admin_add_imgbb_key(request: Request, label: str = Form(...), api_key: str = Form(...)):
+    require_admin(request)
+    supabase_admin.table("imgbb_keys").insert({
+        "label": label.strip(),
+        "api_key": api_key.strip(),
+        "is_active": True,
+    }).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/imgbb/{key_id}/toggle")
+async def admin_toggle_imgbb_key(request: Request, key_id: int):
+    require_admin(request)
+    row = supabase_admin.table("imgbb_keys").select("is_active").eq("id", key_id).single().execute().data
+    if row:
+        supabase_admin.table("imgbb_keys").update({"is_active": not row["is_active"]}).eq("id", key_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/imgbb/{key_id}/delete")
+async def admin_delete_imgbb_key(request: Request, key_id: int):
+    require_admin(request)
+    supabase_admin.table("imgbb_keys").delete().eq("id", key_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/entity/{entity_id}/status")
+async def admin_update_entity_status(
+    request: Request,
+    entity_id: int,
+    status: str = Form(...),
+    trust_score: int = Form(...),
+):
+    require_admin(request)
+    supabase_admin.table("entities").update({
+        "status": status,
+        "trust_score": max(0, min(100, trust_score)),
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/report/{report_id}/status")
+async def admin_update_report_status(request: Request, report_id: int, status: str = Form(...)):
+    require_admin(request)
+    supabase_admin.table("reports").update({"status": status}).eq("id", report_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/profile/{profile_id}/badges")
+async def admin_update_profile_badges(
+    request: Request,
+    profile_id: str,
+    is_verified: Optional[str] = Form(None),
+    is_volunteer: Optional[str] = Form(None),
+):
+    require_admin(request)
+    supabase_admin.table("profiles").update({
+        "is_verified": is_verified == "on",
+        "is_volunteer": is_volunteer == "on",
+    }).eq("id", profile_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/xs/{entity_id}/toggle")
+async def admin_toggle_xs(
+    request: Request,
+    entity_id: int,
+    xs_boost_score: int = Form(95),
+    xs_boost_upvotes: int = Form(45),
+):
+    require_admin(request)
+    ent = supabase_admin.table("entities").select("is_xs").eq("id", entity_id).single().execute().data
+    new_state = not bool(ent.get("is_xs", False))
+    supabase_admin.table("entities").update({
+        "is_xs": new_state,
+        "xs_boost_score": max(50, min(100, xs_boost_score)),
+        "xs_boost_upvotes": max(0, xs_boost_upvotes),
+    }).eq("id", entity_id).execute()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
 @app.post("/admin/xs/{entity_id}/ghost-review")
 async def admin_create_ghost_review(
     request: Request,
@@ -1647,7 +1739,6 @@ async def admin_create_ghost_review(
         "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
     ]
 
-    # সঠিক UUID ব্যবহার করে অথেনটিক প্রোফাইল তৈরি
     supabase_admin.table("profiles").insert({
         "id": str(uuid.uuid4()),
         "uid": ghost_uid,
