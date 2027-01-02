@@ -48,7 +48,16 @@
       background: linear-gradient(135deg, #F5F9FF 0%, #EBF3FF 100%);
     }
 
-    /* Animated Expanding Bottom Navigation Pill (5 Tabs Compact Fit) */
+    /* Ambient Soft Glow Animation */
+    @keyframes ambientDrift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, -14px) scale(1.06); }
+    }
+    .ambient-orb-1 { animation: ambientDrift 14s ease-in-out infinite; }
+    .ambient-orb-2 { animation: ambientDrift 18s ease-in-out infinite reverse; }
+    .ambient-orb-3 { animation: ambientDrift 20s ease-in-out infinite; }
+
+    /* Animated Expanding Bottom Navigation Pill */
     .bottom-tab {
       display: inline-flex;
       align-items: center;
@@ -83,7 +92,16 @@
     }
   </style>
 </head>
-<body class="bg-coldwhite text-navy min-h-screen flex flex-col md:flex-row antialiased">
+<body class="bg-coldwhite text-navy min-h-screen flex flex-col antialiased relative overflow-x-hidden">
+
+  <!-- =========================================================
+       AMBIENT COLOR GLOW LAYER (Subtle Frosted Background Depth)
+       ========================================================= -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
+    <div class="ambient-orb-1 absolute -top-28 -left-24 w-[420px] h-[420px] rounded-full bg-blue-400/15 blur-[110px]"></div>
+    <div class="ambient-orb-2 absolute top-[28%] -right-28 w-[380px] h-[380px] rounded-full bg-emerald-400/12 blur-[110px]"></div>
+    <div class="ambient-orb-3 absolute bottom-[-120px] left-[22%] w-[460px] h-[460px] rounded-full bg-indigo-400/12 blur-[120px]"></div>
+  </div>
 
   {% set nav_items = [
     ('home', '/', 'fa-house', 'হোম'),
@@ -98,67 +116,26 @@
     ('about', '/about', 'fa-circle-info', 'আমাদের সম্পর্কে'),
   ] %}
 
-  <!-- Desktop Sidebar -->
-  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80 z-30">
-    <a href="/" class="h-16 flex items-center px-6 border-b border-slate-100">
-      <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
-           alt="OpenProof"
-           class="h-10 w-auto object-contain" />
-    </a>
+  <!-- =========================================================
+       UNIVERSAL TOGGLE DRAWER (Mobile & Desktop — Default Hidden)
+       ========================================================= -->
+  <div id="sideDrawerOverlay" onclick="toggleSideDrawer(false)"
+       class="fixed inset-0 bg-navy/40 backdrop-blur-xs z-40 opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
-    <nav class="flex-1 overflow-y-auto px-3.5 py-4 space-y-1 text-[14px] font-medium">
-      {% for key, href, icon, label in nav_items %}
-      <a href="{{ href }}"
-         class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all {{ 'nav-active-pill font-semibold' if active_nav == key else 'text-slate-600 hover:bg-coldwhite hover:text-navy' }}">
-        <i class="fa-solid {{ icon }} w-4 text-center {{ 'text-white' if active_nav == key else 'text-slate-500' }}"></i>
-        <span>{{ label }}</span>
-      </a>
-      {% endfor %}
-
-      {% if user and user.is_admin %}
-      <div class="pt-2 mt-2 border-t border-slate-100">
-        <a href="/admin"
-           class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition {{ 'nav-active-pill font-semibold' if active_nav == 'admin' else 'text-royal bg-royal-light hover:bg-blue-100/70' }}">
-          <i class="fa-solid fa-sliders w-4 text-center"></i>
-          <span>অ্যাডমিন প্যানেল</span>
-        </a>
-      </div>
-      {% endif %}
-    </nav>
-
-    <div class="p-3.5 space-y-2">
-      <div class="bg-coldwhite border border-slate-200/80 rounded-2xl p-4 text-center">
-        <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-shield-check"></i>
-        </div>
-        <p class="font-bold text-xs text-navy">অনলাইনে নিরাপদ থাকুন</p>
-        <p class="text-[11px] text-slate-500 mt-0.5">যাচাই করুন • রিভিউ দিন • সুরক্ষিত থাকুন</p>
-      </div>
-      {% if user %}
-      <a href="/logout" class="flex items-center justify-center gap-2 w-full py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
-        <i class="fa-solid fa-right-from-bracket"></i> লগআউট
-      </a>
-      {% endif %}
-    </div>
-  </aside>
-
-  <!-- Mobile Slide-Over Toggle Menu Drawer -->
-  <div id="mobileDrawerOverlay" onclick="toggleMobileDrawer(false)"
-       class="fixed inset-0 bg-navy/40 backdrop-blur-xs z-40 opacity-0 pointer-events-none transition-opacity duration-300 md:hidden"></div>
-
-  <aside id="mobileDrawer"
-         class="fixed top-0 left-0 bottom-0 w-72 bg-white z-50 rounded-r-3xl shadow-2xl transform -translate-x-full transition-transform duration-300 ease-out flex flex-col border-r border-slate-200/80 md:hidden overflow-hidden">
+  <aside id="sideDrawer"
+         class="fixed top-0 left-0 bottom-0 w-72 bg-white/95 backdrop-blur-xl z-50 rounded-r-3xl shadow-2xl transform -translate-x-full transition-transform duration-300 ease-out flex flex-col border-r border-slate-200/80 overflow-hidden">
+    <!-- Drawer Header -->
     <div class="h-16 flex items-center justify-between px-5 border-b border-slate-100 bg-coldwhite/60">
       <a href="/" class="flex items-center">
         <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png" alt="OpenProof" class="h-8 w-auto object-contain" />
       </a>
-      <button type="button" onclick="toggleMobileDrawer(false)" aria-label="Close Menu"
+      <button type="button" onclick="toggleSideDrawer(false)" aria-label="Close Menu"
               class="w-9 h-9 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-navy flex items-center justify-center shadow-2xs transition">
         <i class="fa-solid fa-xmark text-sm"></i>
       </button>
     </div>
 
-    <!-- User Quick Card inside Drawer -->
+    <!-- User Profile Quick Card -->
     <div class="px-4 pt-4 pb-2">
       {% if user %}
       <a href="/profile" class="flex items-center gap-3 p-3 rounded-2xl hero-surface border border-blue-100">
@@ -190,6 +167,7 @@
       {% endif %}
     </div>
 
+    <!-- Drawer Links -->
     <nav class="flex-1 overflow-y-auto px-3.5 py-2 space-y-1 text-[13.5px] font-medium">
       {% for key, href, icon, label in nav_items %}
       <a href="{{ href }}"
@@ -202,7 +180,7 @@
       {% endfor %}
 
       {% if user and user.is_admin %}
-      <div class="pt-2 mt-2 border-t border-slate-100">
+      <div class="pt-2 mt-2 border-t border-slate-100 space-y-1">
         <a href="/admin"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ 'nav-active-pill font-semibold' if active_nav == 'admin' else 'text-royal bg-royal-light' }}">
           <span class="w-7 h-7 rounded-lg bg-royal/10 text-royal flex items-center justify-center text-xs">
@@ -210,11 +188,17 @@
           </span>
           <span>অ্যাডমিন প্যানেল</span>
         </a>
+        <a href="/admin/users" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-slate-600 hover:bg-coldwhite hover:text-royal transition">
+          <i class="fa-solid fa-users-gear w-5 text-center"></i> ইউজার ম্যানেজ
+        </a>
+        <a href="/admin/entities" class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs text-slate-600 hover:bg-coldwhite hover:text-royal transition">
+          <i class="fa-solid fa-database w-5 text-center"></i> Entity ও XS ম্যানেজ
+        </a>
       </div>
       {% endif %}
     </nav>
 
-    <!-- Drawer Bottom: Logout Option (লগইন থাকলে) -->
+    <!-- Drawer Bottom: Logout (if logged in) -->
     <div class="p-3.5 border-t border-slate-100 bg-coldwhite/60 space-y-2">
       {% if user %}
       <a href="/logout"
@@ -224,75 +208,84 @@
       </a>
       {% endif %}
       <p class="text-[11px] font-semibold text-slate-500 text-center">
-        <i class="fa-solid fa-shield-check text-tealtrust mr-1"></i> যাচাই করুন • নিরাপদ থাকুন
+        <i class="fa-solid fa-shield-halved text-tealtrust mr-1"></i> যাচাই করুন • নিরাপদ থাকুন
       </p>
     </div>
   </aside>
 
-  <!-- Main Content Wrapper -->
-  <div class="flex-1 md:pl-64 flex flex-col min-h-screen bg-coldwhite">
+  <!-- Main Content Wrapper (Full Width on Desktop — Sidebar Hidden by Default) -->
+  <div class="flex-1 flex flex-col min-h-screen relative z-10">
 
-    <!-- Top Header Bar -->
-    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 md:hidden">
-        <button type="button" onclick="toggleMobileDrawer(true)" aria-label="Menu"
-                class="w-10 h-10 rounded-xl bg-coldwhite hover:bg-royal-light border border-slate-200/80 text-navy hover:text-royal flex items-center justify-center transition active:scale-95">
-          <i class="fa-solid fa-bars-staggered text-base"></i>
-        </button>
-        <a href="/" class="flex items-center shrink-0">
-          <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
-               alt="OpenProof"
-               class="h-8 w-auto object-contain" />
-        </a>
-      </div>
+    <!-- Sticky Glass Header (Toggle Menu Visible on Both Mobile & Desktop) -->
+    <header class="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-slate-200/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
 
-      <form action="/search" method="GET" class="hidden sm:flex items-center flex-1 max-w-md bg-coldwhite border border-slate-200 rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-royal focus-within:bg-white transition">
-        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
-        <input id="globalSearchInput" type="text" name="q" placeholder="ওয়েবসাইট, নম্বর বা টেলিগ্রাম চ্যানেল খুঁজুন..."
-               class="w-full bg-transparent text-sm text-navy placeholder-slate-400 focus:outline-none" />
-        <kbd class="ml-2 px-2 py-0.5 text-[11px] font-semibold text-slate-500 bg-white border border-slate-200 rounded-md shrink-0">Ctrl + K</kbd>
-      </form>
-
-      <div class="flex items-center gap-2.5 ml-auto">
-        {% if user %}
-          <a href="/notification"
-             class="relative w-9 h-9 rounded-full bg-coldwhite hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 transition"
-             title="নোটিফিকেশন">
-            <i class="fa-regular fa-bell text-base"></i>
-            {% if unread_notif_count and unread_notif_count > 0 %}
-            <span class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-              {{ unread_notif_count }}
-            </span>
-            {% endif %}
+        <!-- Left: Toggle Menu + Direct Logo -->
+        <div class="flex items-center gap-3 shrink-0">
+          <button type="button" onclick="toggleSideDrawer(true)" aria-label="Menu"
+                  class="w-10 h-10 rounded-xl bg-white hover:bg-royal-light border border-slate-200/80 text-navy hover:text-royal flex items-center justify-center transition active:scale-95 shadow-2xs">
+            <i class="fa-solid fa-bars-staggered text-base"></i>
+          </button>
+          <a href="/" class="flex items-center shrink-0">
+            <img src="https://i.ibb.co.com/TD4bPMyF/Add-Text-12-27-12-30-31.png"
+                 alt="OpenProof"
+                 class="h-8 sm:h-9 w-auto object-contain" />
           </a>
+        </div>
 
-          <a href="/profile"
-             class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-coldwhite border border-slate-200/80 hover:border-royal/40 transition">
-            <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase overflow-hidden">
-              {% if user.avatar_url %}
-                <img src="{{ user.avatar_url }}" alt="{{ user.name }}" class="w-full h-full object-cover" />
-              {% else %}
-                {{ (user.name or user.email)[0]|upper }}
+        <!-- Center: Global Quick Search (Desktop) -->
+        <form action="/search" method="GET"
+              class="hidden md:flex items-center flex-1 max-w-md bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-royal/20 focus-within:border-royal transition shadow-2xs">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2.5"></i>
+          <input id="globalSearchInput" type="text" name="q" placeholder="ওয়েবসাইট, নম্বর বা টেলিগ্রাম চ্যানেল খুঁজুন..."
+                 class="w-full bg-transparent text-sm text-navy placeholder-slate-400 focus:outline-none" />
+          <kbd class="ml-2 px-2 py-0.5 text-[11px] font-semibold text-slate-500 bg-coldwhite border border-slate-200 rounded-md shrink-0">Ctrl + K</kbd>
+        </form>
+
+        <!-- Right: Notification (Logged in only) + Account Icon / Profile Pill -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          {% if user %}
+            <a href="/notification"
+               class="relative w-9 h-9 rounded-full bg-white hover:bg-slate-100 border border-slate-200/80 flex items-center justify-center text-slate-600 transition shadow-2xs"
+               title="নোটিফিকেশন">
+              <i class="fa-regular fa-bell text-base"></i>
+              {% if unread_notif_count and unread_notif_count > 0 %}
+              <span class="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                {{ unread_notif_count }}
+              </span>
               {% endif %}
-            </div>
-            <span class="text-xs font-semibold text-navy hidden sm:inline max-w-[110px] truncate">{{ user.name or user.email.split('@')[0] }}</span>
-          </a>
-        {% else %}
-          <a href="/login"
-             title="লগইন / অ্যাকাউন্ট"
-             aria-label="Account"
-             class="w-10 h-10 rounded-full bg-royal-light hover:bg-royal text-royal hover:text-white border border-blue-200/70 flex items-center justify-center transition shadow-2xs">
-            <i class="fa-regular fa-user text-base"></i>
-          </a>
-        {% endif %}
+            </a>
+
+            <a href="/profile"
+               class="flex items-center gap-2 pl-1.5 pr-1.5 sm:pr-3 py-1 rounded-full bg-white border border-slate-200/80 hover:border-royal/40 transition shadow-2xs">
+              <div class="w-7 h-7 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center uppercase overflow-hidden">
+                {% if user.avatar_url %}
+                  <img src="{{ user.avatar_url }}" alt="{{ user.name }}" class="w-full h-full object-cover" />
+                {% else %}
+                  {{ (user.name or user.email)[0]|upper }}
+                {% endif %}
+              </div>
+              <span class="text-xs font-semibold text-navy hidden sm:inline max-w-[110px] truncate">{{ user.name or user.email.split('@')[0] }}</span>
+            </a>
+          {% else %}
+            <a href="/login"
+               title="লগইন / অ্যাকাউন্ট"
+               aria-label="Account"
+               class="w-10 h-10 rounded-full bg-royal-light hover:bg-royal text-royal hover:text-white border border-blue-200/70 flex items-center justify-center transition shadow-2xs">
+              <i class="fa-regular fa-user text-base"></i>
+            </a>
+          {% endif %}
+        </div>
+
       </div>
     </header>
 
-    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
       {% block content %}{% endblock %}
     </main>
-<!-- Minimal 2-Box Bento Footer (Light Cold-White Style) -->
-    <footer class="bg-white border-t border-slate-200/80 mt-10 px-4 sm:px-6 pt-6 pb-24 md:pb-6">
+
+    <!-- Minimal 2-Box Bento Footer (Light Cold-White Style) -->
+    <footer class="bg-white/85 backdrop-blur-md border-t border-slate-200/80 mt-10 px-4 sm:px-6 pt-6 pb-24 md:pb-6">
       <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4">
 
         <!-- Left Bento Box: Logo + Short Bio + Stay in touch -->
@@ -323,15 +316,12 @@
           </div>
         </div>
 
-        <!-- Right Bento Box: Minimal 3 Columns (Admin link removed) + Founder Credit -->
+        <!-- Right Bento Box: Minimal 3 Columns + Founder Credit -->
         <div class="lg:col-span-8 rounded-2xl border border-slate-200/80 bg-coldwhite/70 p-6 flex flex-col justify-between relative overflow-hidden min-h-[200px]">
-
-          <!-- Subtle Background Shield Watermark -->
           <div class="hidden sm:block absolute -right-4 top-1/2 -translate-y-1/2 text-slate-900/[0.04] text-[130px] pointer-events-none select-none">
             <i class="fa-solid fa-shield-halved"></i>
           </div>
 
-          <!-- Minimal 3 Columns -->
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-6 relative z-10">
             <div>
               <h4 class="text-xs font-bold text-navy mb-2.5">যাচাই</h4>
@@ -361,7 +351,6 @@
             </div>
           </div>
 
-          <!-- Bottom Copyright & Founder Credit Bar -->
           <div class="border-t border-slate-200/80 pt-3.5 mt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-[11.5px] text-slate-500 relative z-10">
             <p>&copy; Copyright 2026. <strong class="text-navy">OpenProof</strong> All Rights Reserved.</p>
             <p>
@@ -377,30 +366,25 @@
     </footer>
   </div>
 
-  <!-- Animated Expanding Pill Mobile Bottom Navigation (হোম, যাচাই, রিপোর্ট, কমিউনিটি, প্রোফাইল) -->
+  <!-- Animated Expanding Pill Mobile Bottom Navigation -->
   <nav id="mobileBottomNav"
        class="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-full shadow-dock p-1.5 flex items-center gap-0.5 max-w-[95vw]">
-
     <a href="/" class="bottom-tab {{ 'is-active' if active_nav == 'home' else '' }}">
       <i class="fa-solid fa-house text-[16px]"></i>
       <span class="tab-label">হোম</span>
     </a>
-
     <a href="/search" class="bottom-tab {{ 'is-active' if active_nav in ('search','websites','telegram','payments') else '' }}">
       <i class="fa-solid fa-magnifying-glass text-[16px]"></i>
       <span class="tab-label">যাচাই</span>
     </a>
-
     <a href="/reports" class="bottom-tab {{ 'is-active' if active_nav == 'reports' else '' }}">
       <i class="fa-solid fa-flag text-[16px]"></i>
       <span class="tab-label">রিপোর্ট</span>
     </a>
-
     <a href="/community" class="bottom-tab {{ 'is-active' if active_nav == 'community' else '' }}">
       <i class="fa-solid fa-users text-[16px]"></i>
       <span class="tab-label">কমিউনিটি</span>
     </a>
-
     <a href="{{ '/profile' if user else '/login' }}" class="bottom-tab {{ 'is-active' if active_nav in ('profile','auth','admin','notification') else '' }}">
       <i class="fa-solid fa-circle-user text-[17px]"></i>
       <span class="tab-label">প্রোফাইল</span>
@@ -408,9 +392,9 @@
   </nav>
 
   <script>
-    function toggleMobileDrawer(open) {
-      const drawer = document.getElementById('mobileDrawer');
-      const overlay = document.getElementById('mobileDrawerOverlay');
+    function toggleSideDrawer(open) {
+      const drawer = document.getElementById('sideDrawer');
+      const overlay = document.getElementById('sideDrawerOverlay');
       if (!drawer || !overlay) return;
       if (open) {
         drawer.classList.remove('-translate-x-full');
@@ -423,6 +407,11 @@
       }
     }
 
+    // ESC key closes the drawer on desktop
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toggleSideDrawer(false);
+    });
+
     document.querySelectorAll('#mobileBottomNav .bottom-tab').forEach((tab) => {
       tab.addEventListener('click', function (e) {
         const href = this.getAttribute('href');
@@ -430,9 +419,7 @@
         e.preventDefault();
         document.querySelectorAll('#mobileBottomNav .bottom-tab').forEach((t) => t.classList.remove('is-active'));
         this.classList.add('is-active');
-        setTimeout(() => {
-          window.location.href = href;
-        }, 210);
+        setTimeout(() => { window.location.href = href; }, 210);
       });
     });
   </script>
