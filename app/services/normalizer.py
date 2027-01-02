@@ -15,6 +15,8 @@ TELEGRAM_HOST_RE = re.compile(
     re.IGNORECASE,
 )
 
+DOMAIN_RE = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$", re.IGNORECASE)
+
 
 def is_telegram_link(raw_value: str) -> bool:
     return bool(TELEGRAM_HOST_RE.match((raw_value or "").strip()))
@@ -24,18 +26,42 @@ def extract_telegram_username(raw_value: str) -> str:
     val = (raw_value or "").strip()
     if not val:
         return ""
-    # http(s)://(www.)t.me/ বা telegram.me/ অংশ বাদ দেওয়া
     val = TELEGRAM_HOST_RE.sub("", val)
     val = val.split("?")[0].split("#")[0].strip("/")
-    # t.me/s/channel হলে s/ বাদ দেওয়া
     if val.lower().startswith("s/"):
         val = val[2:]
-    # t.me/channel/123 হলে শুধু channel অংশ নেওয়া
-    handle = val.split("/")[0].strip().lstrip("@").lower()
+    handle = val.split("/")[0].strip().lstrip("@")
     if not handle:
         return ""
-    # ইনভাইট লিংক (+abc...) না হলে @ যোগ করা
-    return handle if handle.startswith("+") else f"@{handle}"
+    # Telegram invite link (+AbCd) case-sensitive থাকে; সাধারণ username lowercase হবে
+    if handle.startswith("+"):
+        return handle
+    return f"@{handle.lower()}"
+
+
+def is_web_link(raw_value: str) -> bool:
+    val = (raw_value or "").strip().lower()
+    if not val or is_telegram_link(val) or val.startswith("@"):
+        return False
+    if val.startswith(("http://", "https://", "www.")):
+        return True
+    if "/" in val and "." in val.split("/")[0]:
+        return True
+    return bool(DOMAIN_RE.match(val))
+
+
+def extract_domain(raw_value: str) -> str:
+    val = (raw_value or "").strip()
+    if not val:
+        return ""
+    if "://" not in val:
+        val = "http://" + val
+    parsed = urlparse(val)
+    host = (parsed.netloc or parsed.path.split("/")[0]).lower()
+    host = host.split(":")[0].strip("/")
+    if host.startswith("www."):
+        host = host[4:]
+    return host
 
 
 def normalize_identifier(category: str, raw_value: str) -> str:
@@ -44,14 +70,7 @@ def normalize_identifier(category: str, raw_value: str) -> str:
         return ""
 
     if category == "domain":
-        if "://" not in val:
-            val = "http://" + val
-        parsed = urlparse(val)
-        host = (parsed.netloc or parsed.path).lower()
-        host = host.split(":")[0]
-        if host.startswith("www."):
-            host = host[4:]
-        return host.strip("/")
+        return extract_domain(val)
 
     elif category == "url":
         val = val.lower().strip("/")
