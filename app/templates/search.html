@@ -2,70 +2,241 @@
 {% block title %}ট্রাস্ট চেকার — OpenProof{% endblock %}
 {% block content %}
 
-<div class="max-w-5xl mx-auto space-y-7 pb-8">
+<div class="max-w-5xl mx-auto space-y-6 pb-8">
 
-  <!-- Minimal Hero Search Card -->
-  <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-9">
-    <div class="max-w-2xl mx-auto text-center">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight">
-        ট্রাস্ট চেকার
-      </h1>
-      <p class="text-xs sm:text-sm text-slate-500 mt-1.5 mb-6">
-        ডোমেইন, লিংক, টেলিগ্রাম চ্যানেল কিংবা পেমেন্ট নম্বরের সত্যতা মুহূর্তেই যাচাই করুন
-      </p>
+  {% if hero_entity %}
+    {# রিস্ক লেভেল ও স্ট্যাটাস অনুযায়ী ডাইনামিক Nakano Security Hero থিম #}
+    {% set h_score = hero_entity.trust_score %}
+    {% set h_status = hero_entity.status %}
+    {% if h_status == 'scam' or h_score < 35 %}
+      {% set theme_bg = 'bg-gradient-to-br from-[#23090D] via-[#3A0E16] to-[#121620] border-red-900/50' %}
+      {% set accent_text = 'text-red-400' %}
+      {% set accent_dot = 'bg-red-400' %}
+      {% set accent_stroke = '#F87171' %}
+      {% set accent_pill = 'bg-red-500/20 text-red-200 border-red-400/30' %}
+      {% set risk_title = 'উচ্চ ঝুঁকিপূর্ণ / স্ক্যাম সতর্কতা' %}
+      {% set note_box = 'bg-red-950/60 border-red-400/30 text-red-100' %}
+    {% elif h_status == 'caution' or (hero_entity.report_count or 0) > 0 %}
+      {% set theme_bg = 'bg-gradient-to-br from-[#241705] via-[#3B2609] to-[#121620] border-amber-800/50' %}
+      {% set accent_text = 'text-amber-300' %}
+      {% set accent_dot = 'bg-amber-400' %}
+      {% set accent_stroke = '#FBBF24' %}
+      {% set accent_pill = 'bg-amber-500/20 text-amber-200 border-amber-400/30' %}
+      {% set risk_title = 'সতর্কতা সংকেত (Caution)' %}
+      {% set note_box = 'bg-amber-950/60 border-amber-400/30 text-amber-100' %}
+    {% elif h_status == 'trusted' and h_score >= 70 %}
+      {% set theme_bg = 'bg-gradient-to-br from-[#041F16] via-[#073B2A] to-[#0B1714] border-emerald-800/50' %}
+      {% set accent_text = 'text-emerald-300' %}
+      {% set accent_dot = 'bg-emerald-400' %}
+      {% set accent_stroke = '#34D399' %}
+      {% set accent_pill = 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30' %}
+      {% set risk_title = 'নিরাপদ ও বিশ্বস্ত (Trusted)' %}
+      {% set note_box = 'bg-emerald-950/60 border-emerald-400/30 text-emerald-100' %}
+    {% else %}
+      {% set theme_bg = 'bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#0F172A] border-blue-900/50' %}
+      {% set accent_text = 'text-sky-300' %}
+      {% set accent_dot = 'bg-sky-400' %}
+      {% set accent_stroke = '#38BDF8' %}
+      {% set accent_pill = 'bg-sky-500/20 text-sky-200 border-sky-400/30' %}
+      {% set risk_title = 'পর্যবেক্ষণাধীন (Unverified)' %}
+      {% set note_box = 'bg-slate-900/70 border-sky-400/30 text-sky-100' %}
+    {% endif %}
 
-      <form action="/search" method="GET" id="searchPageForm" class="space-y-4">
-        <input type="hidden" name="category" id="searchCatInput" value="{{ selected_category or '' }}" />
+    {% set h_arc = 157 - (157 * h_score / 100) %}
 
-        <!-- Unified Pill Search Input -->
-        <div class="bg-coldwhite border border-slate-200 rounded-2xl p-1.5 flex items-center gap-2 focus-within:bg-white focus-within:border-royal focus-within:ring-2 focus-within:ring-royal/15 transition">
-          <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm ml-3 shrink-0"></i>
-          <input type="text" name="q" id="searchKeywordInput" value="{{ q }}"
-                 placeholder="example.com, @channel বা 017xxxxxxxx..."
-                 class="flex-1 bg-transparent py-2.5 text-sm text-navy placeholder-slate-400 focus:outline-none min-w-0" />
-          {% if q %}
-          <a href="/search{% if selected_category %}?category={{ selected_category }}{% endif %}"
-             title="মুছুন"
-             class="w-8 h-8 rounded-xl text-slate-400 hover:text-navy hover:bg-slate-100 flex items-center justify-center text-xs shrink-0">
-            <i class="fa-solid fa-xmark"></i>
-          </a>
-          {% endif %}
-          <button type="submit"
-                  class="bg-royal hover:bg-royal-dark text-white font-bold text-xs sm:text-sm px-5 sm:px-6 py-2.5 rounded-xl transition shadow-pill shrink-0">
-            খুঁজুন
-          </button>
+    <!-- =========================================================
+         NAKANO RISK-ADAPTIVE SECURITY OVERVIEW HERO
+         ========================================================= -->
+    <section class="{{ theme_bg }} rounded-3xl border shadow-xl p-5 sm:p-8 text-white relative overflow-hidden">
+      <div class="absolute inset-0 opacity-[0.12] pointer-events-none"
+           style="background-image: radial-gradient(#FFFFFF 1px, transparent 1px); background-size: 18px 18px;"></div>
+
+      <div class="relative z-10 space-y-5">
+        <!-- Top Status Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold {{ accent_text }}">
+            <span class="relative flex h-2 w-2">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full {{ accent_dot }} opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 {{ accent_dot }}"></span>
+            </span>
+            <span>{{ 'Official OpenProof Assessment' if hero_entity.official_marked else 'Live Security Overview' }}</span>
+          </div>
+
+          <span class="px-3 py-1 rounded-full border text-[11px] font-bold uppercase {{ accent_pill }}">
+            {{ hero_entity.category }} • {{ risk_title }}
+          </span>
         </div>
 
-        <!-- Clean Category Filter Pills -->
-        <div class="flex flex-wrap items-center justify-center gap-1.5">
-          {% set filter_pills = [
-            ('', 'fa-layer-group', 'সবগুলো'),
-            ('domain', 'fa-globe', 'Domain'),
-            ('url', 'fa-link', 'URL'),
-            ('telegram', 'fa-paper-plane', 'Telegram'),
-            ('bkash', 'fa-wallet', 'bKash'),
-            ('nagad', 'fa-money-bill-wave', 'Nagad'),
-            ('rocket', 'fa-bolt', 'Rocket')
-          ] %}
-          {% for cat_key, icon, label in filter_pills %}
-          <a href="/search?category={{ cat_key }}{% if q %}&q={{ q }}{% endif %}"
-             class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 {{ 'bg-navy text-white shadow-2xs' if selected_category == cat_key else 'bg-coldwhite text-slate-600 border border-slate-200/80 hover:border-royal/40 hover:text-navy' }}">
-            <i class="fa-solid {{ icon }} text-[11px]"></i>
-            <span>{{ label }}</span>
-          </a>
-          {% endfor %}
-        </div>
-      </form>
-    </div>
-  </section>
+        <!-- Title + Signal Graph + Semi-Circle Gauge -->
+        <div class="grid md:grid-cols-12 gap-6 items-center">
+          <div class="md:col-span-7 min-w-0">
+            {% if matched_domain %}
+            <p class="text-[11px] {{ accent_text }} font-semibold mb-1.5 inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-globe"></i>
+              <span>সার্চ করা লিংকের মূল ডোমেইন <strong>{{ matched_domain }}</strong>-এর ডেটা দেখানো হচ্ছে</span>
+            </p>
+            {% endif %}
 
-  <!-- Search Results -->
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white break-words">
+              {{ hero_entity.display_name }}
+            </h1>
+            <p class="text-xs sm:text-sm text-white/70 break-all mt-1">
+              {{ hero_entity.identifier }}
+            </p>
+
+            <!-- Signal Wave SVG Chart -->
+            <svg class="w-full h-14 mt-4 opacity-85" viewBox="0 0 360 56" fill="none" preserveAspectRatio="none">
+              {% if h_status == 'scam' or h_score < 35 %}
+                <path d="M0 16 L40 22 L75 10 L115 34 L155 18 L195 42 L235 28 L280 48 L320 38 L360 44"
+                      stroke="{{ accent_stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="280" cy="48" r="4" fill="{{ accent_stroke }}"/>
+              {% elif h_status == 'trusted' and h_score >= 70 %}
+                <path d="M0 44 L45 38 L85 40 L130 28 L175 30 L215 18 L265 20 L310 12 L360 8"
+                      stroke="{{ accent_stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="310" cy="12" r="4" fill="{{ accent_stroke }}"/>
+              {% else %}
+                <path d="M0 32 L50 28 L100 36 L150 24 L200 30 L250 26 L300 32 L360 28"
+                      stroke="{{ accent_stroke }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="200" cy="30" r="4" fill="{{ accent_stroke }}"/>
+              {% endif %}
+            </svg>
+          </div>
+
+          <!-- Semi-Circle Trust Score Card -->
+          <div class="md:col-span-5 bg-white text-navy rounded-2xl p-5 shadow-lg">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+              <span>Security Posture Score</span>
+              <i class="fa-solid fa-shield-halved text-slate-400 text-xs"></i>
+            </div>
+
+            <div class="relative flex flex-col items-center justify-center pt-1">
+              <svg class="w-40 h-24" viewBox="0 0 120 68">
+                <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"/>
+                <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="{{ accent_stroke }}" stroke-width="10" stroke-linecap="round"
+                      stroke-dasharray="157" stroke-dashoffset="{{ h_arc }}"/>
+              </svg>
+              <div class="text-center -mt-9">
+                <span class="text-3xl font-extrabold text-navy">{{ h_score }}<span class="text-sm text-slate-400">%</span></span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-4 mt-2 border-t border-slate-100 text-center text-xs">
+              <div>
+                <p class="font-extrabold text-red-500">{{ hero_entity.report_count }}</p>
+                <p class="text-[10px] text-slate-400 font-semibold">রিপোর্ট</p>
+              </div>
+              <div class="border-x border-slate-100">
+                <p class="font-extrabold text-tealtrust">{{ hero_entity.upvotes }}</p>
+                <p class="text-[10px] text-slate-400 font-semibold">আপভোট</p>
+              </div>
+              <div>
+                <p class="font-extrabold text-amber-600">{{ hero_entity.downvotes }}</p>
+                <p class="text-[10px] text-slate-400 font-semibold">সতর্কতা</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official OpenProof Note -->
+        {% if hero_entity.official_note or hero_entity.official_marked %}
+        <div class="{{ note_box }} rounded-2xl border p-4 flex items-start gap-3">
+          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 text-sm">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider mb-0.5">Official OpenProof Note</p>
+            <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line break-words">
+              {{ hero_entity.official_note or 'এই প্রোফাইলটি OpenProof অ্যাডমিন টিম দ্বারা অফিসিয়ালি পর্যালোচনা ও চিহ্নিত করা হয়েছে।' }}
+            </p>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Actions + Inline Quick Search -->
+        <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <a href="/search/{{ hero_entity.id }}"
+             class="px-5 py-3 rounded-xl bg-white text-navy hover:bg-slate-100 text-xs sm:text-sm font-extrabold text-center transition shrink-0 shadow-sm">
+            বিস্তারিত প্রোফাইল ও রিপোর্ট দেখুন &rarr;
+          </a>
+
+          <form action="/search" method="GET" id="searchPageForm"
+                class="flex-1 bg-white/10 backdrop-blur border border-white/20 rounded-xl p-1 flex items-center gap-2">
+            <input type="hidden" name="category" id="searchCatInput" value="" />
+            <input type="text" name="q" id="searchKeywordInput" value="{{ q }}"
+                   placeholder="অন্য ডোমেইন, @telegram বা নম্বর খুঁজুন..."
+                   class="flex-1 bg-transparent px-3 py-2 text-xs sm:text-sm text-white placeholder-white/60 focus:outline-none min-w-0" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-bold shrink-0 transition">
+              খুঁজুন
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  {% else %}
+    <!-- =========================================================
+         DEFAULT CLEAN MINIMAL SEARCH HERO
+         ========================================================= -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-6 sm:p-9">
+      <div class="max-w-2xl mx-auto text-center">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy tracking-tight">ট্রাস্ট চেকার</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1.5 mb-6">
+          ডোমেইন, লিংক, টেলিগ্রাম চ্যানেল কিংবা পেমেন্ট নম্বরের সত্যতা মুহূর্তেই যাচাই করুন
+        </p>
+
+        <form action="/search" method="GET" id="searchPageForm" class="space-y-4">
+          <input type="hidden" name="category" id="searchCatInput" value="{{ selected_category or '' }}" />
+
+          <div class="bg-coldwhite border border-slate-200 rounded-2xl p-1.5 flex items-center gap-2 focus-within:bg-white focus-within:border-royal focus-within:ring-2 focus-within:ring-royal/15 transition">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm ml-3 shrink-0"></i>
+            <input type="text" name="q" id="searchKeywordInput" value="{{ q }}"
+                   placeholder="example.com, @channel বা 017xxxxxxxx..."
+                   class="flex-1 bg-transparent py-2.5 text-sm text-navy placeholder-slate-400 focus:outline-none min-w-0" />
+            {% if q %}
+            <a href="/search{% if selected_category %}?category={{ selected_category }}{% endif %}"
+               title="মুছুন"
+               class="w-8 h-8 rounded-xl text-slate-400 hover:text-navy hover:bg-slate-100 flex items-center justify-center text-xs shrink-0">
+              <i class="fa-solid fa-xmark"></i>
+            </a>
+            {% endif %}
+            <button type="submit"
+                    class="bg-royal hover:bg-royal-dark text-white font-bold text-xs sm:text-sm px-5 sm:px-6 py-2.5 rounded-xl transition shadow-pill shrink-0">
+              খুঁজুন
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            {% set filter_pills = [
+              ('', 'fa-layer-group', 'সবগুলো'),
+              ('domain', 'fa-globe', 'Domain'),
+              ('url', 'fa-link', 'URL'),
+              ('telegram', 'fa-paper-plane', 'Telegram'),
+              ('bkash', 'fa-wallet', 'bKash'),
+              ('nagad', 'fa-money-bill-wave', 'Nagad'),
+              ('rocket', 'fa-bolt', 'Rocket')
+            ] %}
+            {% for cat_key, icon, label in filter_pills %}
+            <a href="/search?category={{ cat_key }}{% if q %}&q={{ q }}{% endif %}"
+               class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition inline-flex items-center gap-1.5 {{ 'bg-navy text-white shadow-2xs' if selected_category == cat_key else 'bg-coldwhite text-slate-600 border border-slate-200/80 hover:border-royal/40 hover:text-navy' }}">
+              <i class="fa-solid {{ icon }} text-[11px]"></i>
+              <span>{{ label }}</span>
+            </a>
+            {% endfor %}
+          </div>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- =========================================================
+       RESULTS GRID
+       ========================================================= -->
   {% if results %}
   <section class="space-y-4">
     <div class="flex items-center justify-between px-1">
       <p class="text-xs sm:text-sm font-bold text-navy">
         {% if q %}
-          "<span class="text-royal">{{ q }}</span>"-এর জন্য <span class="text-royal">{{ results|length }}</span>টি ফলাফল
+          সংশ্লিষ্ট ফলাফল (<span class="text-royal">{{ results|length }}</span>টি)
         {% else %}
           সাম্প্রতিক ডেটাবেজ তালিকা (<span class="text-royal">{{ results|length }}</span>)
         {% endif %}
@@ -74,6 +245,13 @@
       <a href="/search" class="text-xs font-semibold text-slate-400 hover:text-royal transition">সব দেখুন</a>
       {% endif %}
     </div>
+
+    {% if matched_domain and not hero_entity %}
+    <div class="px-4 py-2.5 rounded-2xl bg-royal-light/70 border border-blue-100 text-xs text-royal font-semibold flex items-center gap-2">
+      <i class="fa-solid fa-globe"></i>
+      <span>আপনার সার্চ করা লিংকের মূল ডোমেইন <strong>{{ matched_domain }}</strong>-এর তথ্য দেখানো হচ্ছে।</span>
+    </div>
+    {% endif %}
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       {% for item in results %}
@@ -98,16 +276,18 @@
                 <i class="fa-solid fa-circle-exclamation text-[10px]"></i> সতর্ক থাকুন
               </span>
             {% else %}
-              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">
-                যাচাই হয়নি
-              </span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">যাচাই হয়নি</span>
             {% endif %}
           </div>
 
-          <h2 class="font-bold text-navy text-base truncate group-hover:text-royal transition">
-            {{ item.display_name }}
-          </h2>
+          <h2 class="font-bold text-navy text-base truncate group-hover:text-royal transition">{{ item.display_name }}</h2>
           <p class="text-xs text-slate-400 truncate mt-0.5">{{ item.identifier }}</p>
+
+          {% if item.official_note %}
+          <p class="text-[11px] text-slate-600 bg-coldwhite border border-slate-200/70 rounded-xl px-2.5 py-1.5 mt-3 line-clamp-2">
+            <i class="fa-solid fa-shield-halved text-royal mr-1"></i>{{ item.official_note }}
+          </p>
+          {% endif %}
 
           <div class="mt-4">
             <div class="flex items-center justify-between text-[11px] mb-1">
@@ -136,7 +316,7 @@
   </section>
 
   {% elif searched %}
-  <!-- Not Found State -->
+  <!-- NOT FOUND STATE -->
   <section class="bg-white rounded-3xl border border-slate-200/80 shadow-card p-8 sm:p-12 text-center max-w-xl mx-auto">
     <div class="w-14 h-14 mx-auto rounded-2xl bg-coldwhite border border-slate-200/80 text-slate-400 flex items-center justify-center text-2xl mb-4">
       <i class="fa-solid fa-folder-open"></i>
@@ -144,7 +324,7 @@
     <span class="inline-block px-3 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold mb-2">Not Found</span>
     <h2 class="text-lg sm:text-xl font-extrabold text-navy mb-2">ডেটাবেজে কোনো তথ্য পাওয়া যায়নি</h2>
     <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
-      "<strong class="text-navy break-all">{{ q }}</strong>" সম্পর্কে এখনো কোনো রিপোর্ট বা রিভিউ জমা পড়েনি। লেনদেনের আগে নিজ দায়িত্বে সতর্ক থাকুন।
+      "<strong class="text-navy break-all">{{ q }}</strong>" সম্পর্কে এখনো কোনো রিপোর্ট বা রিভিউ জমা পড়েনি। লেনদেনের আগে সতর্ক থাকুন।
     </p>
     <div class="flex flex-wrap justify-center gap-2.5">
       <a href="/reports" class="px-5 py-2.5 rounded-full bg-royal hover:bg-royal-dark text-white text-xs font-bold shadow-pill transition inline-flex items-center gap-1.5">
@@ -157,7 +337,7 @@
   </section>
   {% endif %}
 
-  <!-- Compact Format Guide -->
+  <!-- Compact Format Guide Strip -->
   <section class="bg-white rounded-2xl border border-slate-200/80 px-5 py-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11.5px] text-slate-500">
     <span><strong class="text-navy">Domain:</strong> <code class="bg-coldwhite px-1.5 py-0.5 rounded">example.com</code></span>
     <span><strong class="text-navy">Telegram:</strong> <code class="bg-coldwhite px-1.5 py-0.5 rounded">@channel</code></span>
@@ -166,7 +346,7 @@
 
 </div>
 
-<!-- Telegram Link -> @username Auto Extract -->
+<!-- Telegram Link -> @username Auto-Extract -->
 <script>
   (function () {
     const input = document.getElementById("searchKeywordInput");
@@ -180,9 +360,9 @@
       if (!tgMatch) return null;
       let path = tgMatch[1].split("?")[0].split("#")[0].replace(/^\/+|\/+$/g, "");
       if (path.toLowerCase().startsWith("s/")) path = path.slice(2);
-      const handle = path.split("/")[0].replace(/^@/, "").toLowerCase();
+      const handle = path.split("/")[0].replace(/^@/, "");
       if (!handle) return null;
-      return handle.startsWith("+") ? handle : "@" + handle;
+      return handle.startsWith("+") ? handle : "@" + handle.toLowerCase();
     }
 
     input.addEventListener("paste", () => {
